@@ -258,7 +258,7 @@ Dolibarr requires a CSRF token and a session cookie. To access any authenticated
 - If a git network operation (fetch, pull, push) fails with SSH (e.g. `Permission denied (publickey)`), try with HTTPS using the `gh` credentials, without changing the remote, e.g. `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push https://github.com/DoliCloud/SellYourSaas.git BRANCH:BRANCH`
 - Branch strategy:
     - One branch per major version (bug fixes only)
-    - `develop` branch for both fixes and new features
+    - `master` branch for both fixes and new features
 - Commit message format: `TYPE: #issueNumber Short description`
     - TYPE: `NEW`, `FIX`, `CLOSE`, `QUAL`, `PERF`, `UXUI` (uppercase, so it appears in the ChangeLog)
     - Example: `FIX #1234 Correct VAT calculation on credit notes`
@@ -267,7 +267,7 @@ Dolibarr requires a CSRF token and a session cookie. To access any authenticated
 - When making a Pull Request, keep the PR description short (never exceed 80 lines) and mention the AI agent name and the version of this AGENTS.md file used (see `AGENTS.md version` at the top of this file) in the description with a line like `Submitted with <AI agent name> using AGENTS.md version <version>`
 - When fixing a security vulnerability, start PR title with `SEC` and if you know the name of the vulnerability reporter or a tracking number, mention them in the PR title.
 - A pull request can contain database structure change only, or one new feature, or one bug fix, or a refactoring but never a mix of these. 
-- For code contribution on stable branches (non master), PR must contains 1 and only 1 bug fix at once. Never introduce new features or refactoring if the target branch is not develop.
+- For code contribution on stable branches (non master), PR must contains 1 and only 1 bug fix at once. Never introduce new features or refactoring if the target branch is not master.
 
 ---
 
