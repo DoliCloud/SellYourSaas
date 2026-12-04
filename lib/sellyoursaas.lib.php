@@ -836,9 +836,19 @@ function getRemoteCheck($remoteip, $whitelisted, $email, $checkcaptcha = 1)
 		dol_syslog("getRemoteCheck Check using VPNDetection", LOG_DEBUG);
 
 		$url = 'https://api.vpndetection.io/'.urlencode($remoteip);
-		$result = getURLContent($url, 'GET', '', 1, array(), array('https'), 0);
+		$headers = array();
+		if (getDolGlobalString('SELLYOURSAAS_VPNDETECTION_KEY')) {
+			$headers[] = 'X-Api-Key: '.getDolGlobalString('SELLYOURSAAS_VPNDETECTION_KEY');
+		}
+		$result = getURLContent($url, 'GET', '', 1, $headers, array('https'), 0);
 		$resultjson = (is_array($result) && $result['http_code'] == 200 && isset($result['content'])) ? json_decode($result['content'], true) : null;
-		if (is_array($resultjson) && isset($resultjson['is_vpn'])) {
+		if (is_array($resultjson) && !isset($resultjson['is_vpn']) && !empty($resultjson['is_tor'])) {
+			// An answer without the VPN flag still flags a Tor exit
+			$vpnproba = 1;
+			$ipquality .= 'vpnd-vpn=unknown;vpnd-tor=1;';
+		} elseif (is_array($resultjson) && !isset($resultjson['is_vpn'])) {
+			$ipquality .= 'vpnd-vpn=unknown (no key);';
+		} elseif (is_array($resultjson)) {
 			// 1 for a VPN or a Tor exit, 0 otherwise. Keep the highest probability when GetIPIntel ran too.
 			$vpndetectionproba = (empty($resultjson['is_vpn']) && empty($resultjson['is_tor'])) ? 0 : 1;
 			if (!is_numeric($vpnproba) || $vpndetectionproba > $vpnproba) {
