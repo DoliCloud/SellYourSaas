@@ -479,18 +479,41 @@ if (getDolGlobalInt('SELLYOURSAAS_PRODUCT_ID_FOR_COMMISSION') <= 0) {
 if ($idproductforcommission > 0) {
 	$minamounttoclaim = getDolGlobalInt('SELLYOURSAAS_MINAMOUNT_TO_CLAIM', 100);
 
-	// Total of commissions already claimed with supplier invoices still in draft (pending claims)
-	$sqlclaimeddraft = 'SELECT SUM(f.total_ht) as total';
+	// Fetch the pending claim (supplier invoice still in draft) if it exists, or the supplier invoice created this quarter if any.
+	// Only one commission claim request is allowed per quarter.
+	$tmpdatenow = dol_getdate(dol_now());
+	$quarterstartmonth = (int) (floor(($tmpdatenow['mon'] - 1) / 3) * 3) + 1;
+	$quarterstart = dol_mktime(0, 0, 0, $quarterstartmonth, 1, $tmpdatenow['year']);
+
+	$sqlclaimeddraft = 'SELECT f.rowid, f.ref, f.ref_supplier, f.datef, f.total_ht, f.total_ttc, f.fk_statut';
 	$sqlclaimeddraft .= ' FROM '.MAIN_DB_PREFIX.'facture_fourn as f';
 	$sqlclaimeddraft .= ' WHERE f.fk_soc = '.((int) $mythirdpartyaccount->id);
-	$sqlclaimeddraft .= ' AND f.fk_statut = '.FactureFournisseur::STATUS_DRAFT;
+	$sqlclaimeddraft .= ' AND (f.fk_statut = '.FactureFournisseur::STATUS_DRAFT;
+	$sqlclaimeddraft .= " OR f.datef >= '".$db->idate($quarterstart)."')";
+	$sqlclaimeddraft .= ' ORDER BY (f.fk_statut = '.FactureFournisseur::STATUS_DRAFT.') DESC, f.rowid DESC';
+	$sqlclaimeddraft .= $db->plimit(1, 0);
 
+	$claimdraft = array();
 	$totalclaimeddraft = 0;
+	$claimdonethisquarter = 0;
+
 	$resqlclaimeddraft = $db->query($sqlclaimeddraft);
 	if ($resqlclaimeddraft) {
 		$objclaimeddraft = $db->fetch_object($resqlclaimeddraft);
 		if ($objclaimeddraft) {
-			$totalclaimeddraft = price2num($objclaimeddraft->total, 'MT');
+			if ($objclaimeddraft->fk_statut == FactureFournisseur::STATUS_DRAFT) {
+				$totalclaimeddraft = price2num($objclaimeddraft->total_ht, 'MT');
+				$claimdraft = array(
+					'id' => (int) $objclaimeddraft->rowid,
+					'ref' => $objclaimeddraft->ref,
+					'refsupplier' => $objclaimeddraft->ref_supplier,
+					'date' => $db->jdate($objclaimeddraft->datef),
+					'amount_ht' => price2num($objclaimeddraft->total_ht, 'MT'),
+					'amount_ttc' => price2num($objclaimeddraft->total_ttc, 'MT'),
+				);
+			} else {
+				$claimdonethisquarter = 1;
+			}
 		}
 	} else {
 		dol_print_error($db);
@@ -508,7 +531,43 @@ if ($idproductforcommission > 0) {
           </div>
           <div class="portlet-body">';
 
-	if ($amountavailabletoclaim >= $minamounttoclaim) {
+	// Notice when a commission claim is still pending (supplier invoice still in draft, waiting for its PDF to be sent for validation)
+	if (!empty($claimdraft)) {
+		print '<span class="opacitymedium">'.$langs->trans("CommissionClaimPendingValidation").'</span><br><br>';
+
+		print '<div class="div-table-responsive-no-min">';
+		print '<table class="noborder centpercent tablecommission">';
+		print '<tr class="liste_titre">';
+		print '<td>'.$langs->trans("Ref").'</td>';
+		print '<td>'.$langs->trans("RefSupplierBill").'</td>';
+		print '<td>'.$langs->trans("Date").'</td>';
+		print '<td align="right">'.$langs->trans("AmountHT").'</td>';
+		print '<td align="right">'.$langs->trans("AmountTTC").'</td>';
+		print '<td>'.$langs->trans("UploadSupplierInvoicePDF").'</td>';
+		print '</tr>';
+		print '<tr>';
+		print '<td>'.dol_escape_htmltag($claimdraft['ref']).'</td>';
+		print '<td>'.dol_escape_htmltag($claimdraft['refsupplier']).'</td>';
+		print '<td>'.dol_print_date($claimdraft['date'], 'day', $langs).'</td>';
+		print '<td align="right">'.price($claimdraft['amount_ht'], 0, $langs, 1, -1, -1, $conf->currency).'</td>';
+		print '<td align="right">'.price($claimdraft['amount_ttc'], 0, $langs, 1, -1, -1, $conf->currency).'</td>';
+		print '<td>';
+		// Form to upload the PDF of the supplier invoice
+		print '<form action="'.$_SERVER["PHP_SELF"].'" method="POST" enctype="multipart/form-data">';
+		print '<input type="hidden" name="token" value="'.newToken().'">';
+		print '<input type="hidden" name="mode" value="mycustomerbilling">';
+		print '<input type="hidden" name="action" value="uploadcommissionclaimpdf">';
+		print '<input type="hidden" name="invoiceid" value="'.$claimdraft['id'].'">';
+		print '<input type="file" name="userfile" accept="application/pdf" required> ';
+		print '<input type="submit" name="submit" value="'.$langs->trans("Upload").'" class="btn green-haze btn-circle">';
+		print '</form>';
+		print '</td>';
+		print '</tr>';
+		print '</table>';
+		print '</div>';
+	} elseif ($claimdonethisquarter) {
+		print '<span class="opacitymedium">'.$langs->trans("CommissionClaimAlreadyDoneThisQuarter").'</span>';
+	} elseif ($amountavailabletoclaim >= $minamounttoclaim) {
 		print $langs->trans("RequestCommissionPaymentHelp", price($minamounttoclaim, 0, $langs, 1, -1, -1, $conf->currency)).'<br><br>';
 
 		// Get the default VAT rate for a supplier invoice from this reseller to us
