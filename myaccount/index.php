@@ -1173,13 +1173,6 @@ if ($action == 'updateurl') {	// update URL from the tab "Domain"
 				if ($resultline < 0) {
 					$error++;
 					setEventMessages($supplierinvoice->error, $supplierinvoice->errors, 'errors');
-				} else {
-					// Validate the supplier invoice
-					$resultvalidate = $supplierinvoice->validate($user);
-					if ($resultvalidate < 0) {
-						$error++;
-						setEventMessages($supplierinvoice->error, $supplierinvoice->errors, 'errors');
-					}
 				}
 			}
 		} else {
