@@ -728,7 +728,8 @@ myorigin = /etc/mailname
 mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
 mailbox_size_limit = 204800000
 recipient_delimiter = +
-inet_interfaces = public.ip.of.server
+# The server only sends emails (the MX of the platform domain is hosted elsewhere), so Postfix listens on the loopback interface only
+inet_interfaces = loopback-only
 inet_protocols = ipv4
 smtp_generic_maps = hash:/etc/postfix/generic
 
@@ -781,14 +782,18 @@ Remember to modify in */etc/postfix/main.cf* the entries:
 
 [source,bash]
 ---------------
-inet_interfaces = public_ip_associated_with_the_reverse_dns_name_of_the_server
+inet_interfaces = loopback-only
 inet_protocols = ipv4
 ---------------
+
+Note: after changing *inet_interfaces*, a complete restart of Postfix is required (*postfix stop* then *postfix start*), a simple *reload* is not enough.
 
 
 === Configuration of Postfix for secured external SMTP authentication (optional)
 
 If you need to use postfix from an external access (and therefore authenticated)
+
+Note: this requires Postfix to listen on its public interfaces, which is not compatible with the setting *inet_interfaces = loopback-only* recommended above.
 
 [source,bash]
 ---------------
