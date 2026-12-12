@@ -172,6 +172,9 @@ if ($action == 'set') {
 		if (GETPOSTISSET("SELLYOURSAAS_VPNDETECTION_ON")) {
 			dolibarr_set_const($db, "SELLYOURSAAS_VPNDETECTION_ON", GETPOST("SELLYOURSAAS_VPNDETECTION_ON", 'alpha'), 'chaine', 0, '', $conf->entity);
 		}
+		if (GETPOSTISSET("SELLYOURSAAS_VPNDETECTION_KEY")) {
+			dolibarr_set_const($db, "SELLYOURSAAS_VPNDETECTION_KEY", GETPOST("SELLYOURSAAS_VPNDETECTION_KEY", 'alpha'), 'chaine', 0, '', $conf->entity);
+		}
 		if (GETPOSTISSET("SELLYOURSAAS_IPQUALITY_ON")) {
 			dolibarr_set_const($db, "SELLYOURSAAS_IPQUALITY_ON", GETPOST("SELLYOURSAAS_IPQUALITY_ON", 'alpha'), 'chaine', 0, '', $conf->entity);
 		}
@@ -545,6 +548,15 @@ if ($conf->use_javascript_ajax) {
 print '</td>';
 print '<td></td>';
 print '</tr>';
+
+if (getDolGlobalString('SELLYOURSAAS_VPNDETECTION_ON')) {
+	print '<tr class="oddeven"><td>'.$form->textwithpicto($langs->trans("SELLYOURSAAS_API_KEY", "VPNDetection"), $langs->trans("SELLYOURSAAS_VPNDETECTION_KEY")).'</td>';
+	print '<td>';
+	print '<input class="minwidth300" type="text" name="SELLYOURSAAS_VPNDETECTION_KEY" value="'.getDolGlobalString('SELLYOURSAAS_VPNDETECTION_KEY').'">';
+	print '</td>';
+	print '<td></td>';
+	print '</tr>';
+}
 
 
 // Enable IPQualityScore
