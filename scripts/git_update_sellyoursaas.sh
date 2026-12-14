@@ -75,6 +75,8 @@ do
 	        	fi
 	        fi
 	        echo Result of git pull = $resultpull
+	        echo "Branch = `git rev-parse --abbrev-ref HEAD`, upstream = `git rev-parse --abbrev-ref '@{u}' 2>/dev/null`, remote = `git remote get-url origin 2>/dev/null | sed 's#//[^@/]*@#//#'`"
+	        echo "Commit = `git log -1 --format='%h %ad %s' --date=short`"
 
 	    	git rev-parse HEAD > gitcommit.txt
 	    else
