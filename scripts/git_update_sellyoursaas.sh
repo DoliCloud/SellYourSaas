@@ -62,17 +62,21 @@ do
 	    	echo chmod -R u+w $dir
 	    	chmod -R u+w $dir
 	    	git pull
-	    	if [ $? -ne 0 ]; then
+	    	resultpull=$?
+	    	if [ $resultpull -ne 0 ]; then
 	    		# If git pull fail, we force a git reset before and try again.
 	        	echo Execute a git reset --hard HEAD
 	        	git reset --hard HEAD
 	        	# Do not use git pull --depth=1 here, this will make merge errors.
 	        	git pull
-	        	if [ $? -ne 0 ]; then
+	        	resultpull=$?
+	        	if [ $resultpull -ne 0 ]; then
 	        		export error=1
 	        	fi
 	        fi
-	        echo Result of git pull = $?
+	        echo Result of git pull = $resultpull
+	        echo "Branch = `git rev-parse --abbrev-ref HEAD`, upstream = `git rev-parse --abbrev-ref '@{u}' 2>/dev/null`, remote = `git remote get-url origin 2>/dev/null | sed 's#//[^@/]*@#//#'`"
+	        echo "Commit = `git log -1 --format='%h %ad %s' --date=short`"
 
 	    	git rev-parse HEAD > gitcommit.txt
 	    else

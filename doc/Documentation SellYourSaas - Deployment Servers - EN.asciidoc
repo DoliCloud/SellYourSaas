@@ -1987,10 +1987,8 @@ myorigin = /etc/mailname
 mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
 mailbox_size_limit = 204800000
 recipient_delimiter = +
-# Use this if your hosting makes the public IP visible locally with ifconfig -a
-#inet_interfaces = public.ip.returned.by_server_s_reverse_dns
-# Use this if your hosting does not make the public IP visible locally with ifconfig -a
-#inet_interfaces = all
+# The server only sends emails (the MX of the platform domain is hosted elsewhere), so Postfix listens on the loopback interface only
+inet_interfaces = loopback-only
 inet_protocols = ipv4
 smtp_generic_maps = hash:/etc/postfix/generic
 
@@ -2044,9 +2042,11 @@ Remember to change those lines in */etc/postfix/main.cf*:
 
 [source,bash]
 ---------------
-inet_interfaces = public.ip.returned.by_server_s_reverse_dns
+inet_interfaces = loopback-only
 inet_protocols = ipv4
 ---------------
+
+Note: after changing *inet_interfaces*, a complete restart of Postfix is required (*postfix stop* then *postfix start*), a simple *reload* is not enough.
 
 
 This is a command to send an email from the server to test the Postfix installation:

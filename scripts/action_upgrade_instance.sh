@@ -195,6 +195,7 @@ fi
 export archivenotfounddirwithsources=0
 
 # For debug
+echo
 echo `date +'%Y-%m-%d %H:%M:%S'`" input params for $0:"
 echo "mode = $mode"
 echo "osusername = $osusername"
@@ -202,6 +203,7 @@ echo "ospassword = XXXXXX"
 echo "instancename = $instancename"
 echo "domainname = $domainname"
 echo "fileforconfig1 = $fileforconfig1"
+echo "dirwithsources1 = $dirwithsources1"
 echo "targetdir = $targetdir"
 echo "EMAILTO = $EMAILTO"
 echo "REMOTEIP = $REMOTEIP"
@@ -223,6 +225,7 @@ echo "directaccess = $directaccess"
 echo "sshaccesstype = $sshaccesstype"
 echo "ErrorLog = $ErrorLog"
 
+echo
 echo `date +'%Y-%m-%d %H:%M:%S'`" calculated params:"
 echo "templatesdir (from parameters) = $templatesdir"
 echo "instancedir (from parameters) = $instancedir"
@@ -232,6 +235,7 @@ echo "CRONHEAD = $CRONHEAD"
 echo "dirforexampleforsources = $dirforexampleforsources"
 echo "laststableupgradeversion = $laststableupgradeversion"
 echo "lastversiondolibarrinstance = $lastversiondolibarrinstance"
+echo
 
 
 MYSQL=`which mysql`
@@ -265,11 +269,35 @@ if [[ "$mode" == "upgrade" ]];then
 			exit 225
 		fi
 	}
+	# Create the local cache /tmp/cache<dirwithsources>.tar.zst|.tgz if it does not exist, the same way as action_deploy_undeploy.sh does.
+	# Files are written into a temporary file then renamed, so a failed or interrupted copy never leaves a truncated cache.
+	function createlocalcacheifmissing() {
+		local dirwithsources="$1"
+		if [ -z "$dirwithsources" ] || [ -f "/tmp/cache$dirwithsources.tar.zst" ] || [ -f "/tmp/cache$dirwithsources.tgz" ]; then
+			return 0
+		fi
+		echo "$(date +'%Y-%m-%d %H:%M:%S') Local cache does not exists, we create local cache from NFS dir"
+		mkdir -p "/tmp/cache$dirwithsources"
+		if [ -f "$dirwithsources.tar.zst" ]; then
+			echo "cp $dirwithsources.tar.zst /tmp/cache$dirwithsources.tar.zst"
+			cp "$dirwithsources.tar.zst" "/tmp/cache$dirwithsources.tar.zst.tmp$$" && mv -f "/tmp/cache$dirwithsources.tar.zst.tmp$$" "/tmp/cache$dirwithsources.tar.zst"
+		elif [ -f "$dirwithsources.tgz" ]; then
+			echo "cp $dirwithsources.tgz /tmp/cache$dirwithsources.tgz"
+			cp "$dirwithsources.tgz" "/tmp/cache$dirwithsources.tgz.tmp$$" && mv -f "/tmp/cache$dirwithsources.tgz.tmp$$" "/tmp/cache$dirwithsources.tgz"
+		else
+			echo "cd $dirwithsources/. && tar c -I gzip --exclude-vcs --exclude-from=$scriptdir/git_update_sources.exclude -f /tmp/cache$dirwithsources.tgz ."
+			# Run into a subshell so the current dir stays the checked instance dir (used later by chown -R .)
+			(cd "$dirwithsources/." && tar c -I gzip --exclude-vcs --exclude-from="$scriptdir/git_update_sources.exclude" -f "/tmp/cache$dirwithsources.tgz.tmp$$" .) && mv -f "/tmp/cache$dirwithsources.tgz.tmp$$" "/tmp/cache$dirwithsources.tgz"
+		fi
+		rm -f "/tmp/cache$dirwithsources.tar.zst.tmp$$" "/tmp/cache$dirwithsources.tgz.tmp$$"
+	}
+
 	echo `date +'%Y-%m-%d %H:%M:%S'`" cd $instancedir/ and check it is a real directory"
 	cdrealinstancedir
 	if [ -d "$dirforexampleforsources" ]
 	then
 		# First try with sourcefile.tar.zst/.tgz that is into tmp cache dir /tmp/cache/home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/xxx.tar.zst/.tgz
+		# If this cache file does not exists, we try to create it from the NFS dir (like during deployment).
 		# If cache file does not exists, use the archive file into NFS dir $dirforexampleforsources/ with tar -I zstd -xf sourcefile.tar.zst --directory $targetdirwithsources1/
 		# If archive file not found, do the rsync.
 
@@ -277,19 +305,20 @@ if [[ "$mode" == "upgrade" ]];then
 		if [ -d $dirwithsources1 ]; then
 			if [[ "x$targetdirwithsources1" != "x" ]]; then
 				mkdir -p $targetdirwithsources1
+				createlocalcacheifmissing "$dirwithsources1"
 				if [[ -f /tmp/cache$dirwithsources1.tar.zst ]]; then
 					echo `date +'%Y-%m-%d %H:%M:%S'`" Local zst cache found for src 1. We use it with: tar -I zstd -xf /tmp/cache$dirwithsources1.tar.zst --directory $targetdirwithsources1/"
 					tar -I zstd -xf /tmp/cache$dirwithsources1.tar.zst --directory $targetdirwithsources1/
 				else
-					echo "No cache file /tmp/cache$dirwithsources1.tar.zst found";
+					echo "Cache file /tmp/cache$dirwithsources1.tar.zst not found";
 					if [ -f /tmp/cache$dirwithsources1.tgz ]; then
 						echo `date +'%Y-%m-%d %H:%M:%S'`" Local tgz cache found for src 1. We use it with: tar -xzf /tmp/cache$dirwithsources1.tgz --directory $targetdirwithsources1/"
 						tar -xzf /tmp/cache$dirwithsources1.tgz --directory $targetdirwithsources1/
 					else
-						echo "No cache file /tmp/cache$dirwithsources1.tgz found";
+						echo "Cache file /tmp/cache$dirwithsources1.tgz not found";
 						# If local cache does not exists
 						if [ -f $dirwithsources1.tar.zst ]; then
-							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 1. We try with with remote archive with: tar -I zstd -xf $dirwithsources1.tat.zst --directory $targetdirwithsources1/"
+							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 1. We found and will use the remote archive with: tar -I zstd -xf $dirwithsources1.tar.zst --directory $targetdirwithsources1/"
 							tar -I zstd -xf $dirwithsources1.tar.zst --directory $targetdirwithsources1/
 						else
 							echo `date +'%Y-%m-%d %H:%M:%S'`" Remote archive not found for dirwithsources1 (".$dirwithsources1.tar.zst." not found)."
@@ -307,19 +336,20 @@ if [[ "$mode" == "upgrade" ]];then
 		if [ ! $archivenotfounddirwithsources -eq 1 ] && [ -d $dirwithsources2 ]; then
 			if [[ "x$targetdirwithsources2" != "x" ]]; then
 				mkdir -p $targetdirwithsources2
+				createlocalcacheifmissing "$dirwithsources2"
 				if [[ -f /tmp/cache$dirwithsources2.tar.zst ]]; then
 					echo `date +'%Y-%m-%d %H:%M:%S'`" Local zst cache found for src 2. We use it with: tar -I zstd -xf /tmp/cache$dirwithsources2.tar.zst --directory $targetdirwithsources2/"
 					tar -I zstd -xf /tmp/cache$dirwithsources2.tar.zst --directory $targetdirwithsources2/
 				else
-					echo "No cache file /tmp/cache$dirwithsources2.tar.zst found";
+					echo "Cache file /tmp/cache$dirwithsources2.tar.zst not found";
 					if [ -f /tmp/cache$dirwithsources2.tgz ]; then
 						echo `date +'%Y-%m-%d %H:%M:%S'`" Local tgz cache found for src 2. We use it with: tar -xzf /tmp/cache$dirwithsources2.tgz --directory $targetdirwithsources2/"
 						tar -xzf /tmp/cache$dirwithsources2.tgz --directory $targetdirwithsources2/
 					else
-						echo "No cache file /tmp/cache$dirwithsources2.tgz found";
+						echo "Cache file /tmp/cache$dirwithsources2.tgz not found";
 						# If local cache does not exists
 						if [ -f $dirwithsources2.tar.zst ]; then
-							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 2. We try with with remote archive with: tar -I zstd -xf $dirwithsources2.tar.zst --directory $targetdirwithsources2/"
+							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 2. We found and will use the remote archive with: tar -I zstd -xf $dirwithsources2.tar.zst --directory $targetdirwithsources2/"
 							tar -I zstd -xf $dirwithsources2.tar.zst --directory $targetdirwithsources2/
 						else
 							echo `date +'%Y-%m-%d %H:%M:%S'`" Remote archive not found for dirwithsources2 (".$dirwithsources2.tar.zst." not found)."
@@ -335,19 +365,20 @@ if [[ "$mode" == "upgrade" ]];then
 		if [ ! $archivenotfounddirwithsources -eq 1 ] && [ -d $dirwithsources3 ]; then
 			if [[ "x$targetdirwithsources3" != "x" ]]; then
 				mkdir -p $targetdirwithsources3
+				createlocalcacheifmissing "$dirwithsources3"
 				if [[ -f /tmp/cache$dirwithsources3.tar.zst ]]; then
 					echo `date +'%Y-%m-%d %H:%M:%S'`" Local zst cache found for src 3. We use it with: tar -I zstd -xf /tmp/cache$dirwithsources3.tar.zst --directory $targetdirwithsources3/"
 					tar -I zstd -xf /tmp/cache$dirwithsources3.tar.zst --directory $targetdirwithsources3/
 				else
-					echo "No cache file /tmp/cache$dirwithsources3.tar.zst found";
+					echo "Cache file /tmp/cache$dirwithsources3.tar.zst not found";
 					if [ -f /tmp/cache$dirwithsources3.tgz ]; then
 						echo `date +'%Y-%m-%d %H:%M:%S'`" Local tgz cache found for src 3. We use it with: tar -xzf /tmp/cache$dirwithsources3.tgz --directory $targetdirwithsources3/"
 						tar -xzf /tmp/cache$dirwithsources3.tgz --directory $targetdirwithsources3/
 					else
-						echo "No cache file /tmp/cache$dirwithsources3.tgz found";
+						echo "Cache file /tmp/cache$dirwithsources3.tgz not found";
 						# If local cache does not exists
 						if [ -f $dirwithsources3.tar.zst ]; then
-							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 3. We try with with remote archive with: tar -I zstd -xf $dirwithsources3.tar.zst --directory $targetdirwithsources3/"
+							echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache not found for src 3. We found and will use the remote archive with: tar -I zstd -xf $dirwithsources3.tar.zst --directory $targetdirwithsources3/"
 							tar -I zstd -xf $dirwithsources3.tar.zst --directory $targetdirwithsources3/
 						else
 							echo `date +'%Y-%m-%d %H:%M:%S'`" Remote archive not found for dirwithsources3 (".$dirwithsources3.tar.zst." not found)."
@@ -363,8 +394,8 @@ if [[ "$mode" == "upgrade" ]];then
 		# If some cache file not found,
 		if [ $archivenotfounddirwithsources -eq 1 ]; then
 			echo `date +'%Y-%m-%d %H:%M:%S'`" Local cache and remote archive not found for at least 1 dirwithsource."
-			echo `date +'%Y-%m-%d %H:%M:%S'`" We try with $dirforexampleforsources with : rsync -rlt -p -og --chmod=a+x,g-rwx,o-rwx --chown=$osusername:$osusername $dirforexampleforsources/* $instancedir/ --exclude test/ --exclude .buildpath --exclude .codeclimate.yml --exclude .editorconfig --exclude .git --exclude .github --exclude .gitignore --exclude .gitmessage --exclude .mailmap --exclude .settings --exclude .scrutinizer.yml --exclude .stickler.yml --exclude .project --exclude .travis.yml --exclude .tx --exclude phpstan.neon --exclude build/exe/ --exclude dev/ --exclude documents/ --include htdocs/modulebuilder/template/test/ --exclude test/ --exclude htdocs/conf/conf.php* --exclude htdocs/custom"
-			rsync -rlt -p -og --chmod=a+x,g-rwx,o-rwx --chown=$osusername:$osusername $dirforexampleforsources/* $instancedir/ --exclude test/ --exclude .buildpath --exclude .codeclimate.yml --exclude .editorconfig --exclude .git --exclude .github --exclude .gitignore --exclude .gitmessage --exclude .mailmap --exclude .settings --exclude .scrutinizer.yml --exclude .stickler.yml --exclude .project --exclude .travis.yml --exclude .tx --exclude phpstan.neon --exclude build/exe/ --exclude dev/ --exclude documents/ --include htdocs/modulebuilder/template/test/ --exclude test/ --exclude htdocs/conf/conf.php* --exclude htdocs/custom
+			echo `date +'%Y-%m-%d %H:%M:%S'`" We try with $dirforexampleforsources with : rsync -rlt -p -og --chmod=a+x,g-rwx,o-rwx --chown=$osusername:$osusername $dirforexampleforsources/* $instancedir/ --exclude test/ --exclude .buildpath --exclude .codeclimate.yml --exclude .editorconfig --exclude .git --exclude .github --exclude .gitignore --exclude .gitmessage --exclude .mailmap --exclude .settings --exclude .scrutinizer.yml --exclude .stickler.yml --exclude .project --exclude .travis.yml --exclude .tx --exclude phpstan.neon --exclude build/exe/ --exclude dev/ --exclude documents/ --include htdocs/modulebuilder/template/test/ --exclude test/ --exclude 'htdocs/conf/conf.php*' --exclude htdocs/custom"
+			rsync -rlt -p -og --chmod=a+x,g-rwx,o-rwx --chown=$osusername:$osusername $dirforexampleforsources/* $instancedir/ --exclude test/ --exclude .buildpath --exclude .codeclimate.yml --exclude .editorconfig --exclude .git --exclude .github --exclude .gitignore --exclude .gitmessage --exclude .mailmap --exclude .settings --exclude .scrutinizer.yml --exclude .stickler.yml --exclude .project --exclude .travis.yml --exclude .tx --exclude phpstan.neon --exclude build/exe/ --exclude dev/ --exclude documents/ --include htdocs/modulebuilder/template/test/ --exclude test/ --exclude 'htdocs/conf/conf.php*' --exclude htdocs/custom
 			if [ $? -eq 0 ];then
 				archivenotfounddirwithsources=0
 			fi
