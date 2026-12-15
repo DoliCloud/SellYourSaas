@@ -1034,7 +1034,7 @@ if ($mode == 'confirm' || $mode == 'confirmredirect' || $mode == 'confirmmainten
 // STEP 6 - Foce update of some vars (for Dolibarr only)
 
 if ($mastermoveinstancefordolibarr) {
-	$fullcommandupdatecronkey='echo "update llx_const set value = \''.$oldosuser.'\' WHERE value = \'CRON_KEY\';" | mysql -A -h '.$newserverbase.' -u '.$newloginbase.' -p'.$newpasswordbase.' -D '.$newdatabasedb;
+	$fullcommandupdatecronkey='echo "update llx_const set value = \''.$oldosuser.'\' WHERE name = \'CRON_KEY\';" | mysql -A -h '.$newserverbase.' -u '.$newloginbase.' -p'.$newpasswordbase.' -D '.$newdatabasedb;
 	$output=array();
 	$return_var=0;
 	print dol_print_date(dol_now('gmt'), "%Y%m%d-%H%M%S", 'gmt').' Force update of CRON_KEY with '.$fullcommandupdatecronkey."\n";
