@@ -66,6 +66,7 @@ and `/etc/lsb-release` present (sourced by every `.sh` script).
 | `desktop_install_check.sh` | `hostfile [target] [apache\|php70..php84\|all]` (default `master`) | `launch_install_check.yml` | Checks/fixes the setup of master and deployment servers: OS accounts (admin groups), PAM password policy, apt packages, and optionally apache or a given PHP version (`all` = apache + php74). Ends by checking that the server can open an outgoing connection to an external SMTP server on port 587 (default `smtp.gmail.com`, playbook var `smtpcheckhost`). Refuses `web` and `remotebackup` targets. |
 | `desktop_deploy_module.sh` | `hostsfile target test\|confirm productref instancefilter master_instance_id [countrycode] [nocache]` | `launch_deployment_deploy_module.yml` | Runs `scripts/deployment_deploy_module.php` on deployment servers to deploy (or update) the package of the service `productref` (e.g. `CLOUD-MOD-EInvoicing`) on instances matching `instancefilter` (e.g. `'abc*'`, quote it), trials included. `master_instance_id` is the master's `dolibarr_main_instance_unique_id` (see below). `nocache` forces the rebuild of the cached archive. |
 | `desktop_admin_users.php` | `hostfile target create\|update\|deactivate\|reactivate\|remove login [loginforansible] [userroot=0\|1] [userip=...] [userpublickey="..."] [userpassword="..."]` (default target `master,deployment,web`) | `user_create.yml` (create and update), `user_deactivate.yml`, `user_reactivate.yml`, `user_remove.yml` | Manages personal unix sysadmin accounts on all servers. `create` requires `userroot`; `userroot=1` also requires `userpassword`. The password is hashed locally (SHA-512 `crypt`, `$6$salt$...`) before being sent to Ansible. The 5th argument is taken as `loginforansible` (`--user=` for SSH) only if it contains no `=`. Runs with `ansible-playbook -v`. |
+| `desktop_rsync_instance.sh` | `hostfile [target] sourcedir instance mode` (default target `master`, no other value accepted) | `launch_master_rsync_instance.yml` | Runs `scripts/master_rsync_instance.php` on the master server to update an instance on a remote deployment server with new sources (rsync). `sourcedir` is the path on the master of the source directory to synchronize (must contain a `README.md`, e.g. `/home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mymoduledir`). `mode` is one of `test\|confirm\|confirmunlock\|diff\|diffadd\|diffchange\|testclean\|confirmclean\|confirmwithtestdir`. Always try with `test` or `diff` first. |
 
 Local tools (no Ansible):
 
@@ -107,7 +108,7 @@ Local tools (no Ansible):
 ## Pitfalls to know
 
 - Always try first on a single host (`target=withX.mysellyoursaasdomain.com`) or with a `test` mode when available
-  (`desktop_clean.sh`, `desktop_deploy_module.sh`).
+  (`desktop_clean.sh`, `desktop_deploy_module.sh`, `desktop_rsync_instance.sh`).
 - `desktop_apt_upgrade.sh` puts **all instances of the target servers in maintenance** during the run. If the run is
   interrupted, restore them manually with `deployment_make_instances_offlineonline.sh maintenance.php online`.
 - `desktop_deploy_module.sh` exits with the usage if the 7th argument is missing, so in practice `countrycode` (or

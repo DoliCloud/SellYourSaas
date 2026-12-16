@@ -1,0 +1,30 @@
+---
+# Script to run master_rsync_instance.php on the master server, to update an instance on a remote
+# deployment server with a new ref version (rsync of files from the sources of the master)
+#
+# To run the script:
+# ansible-playbook -K launch_master_rsync_instance.yml -i hosts-xxx -e 'target=master sourcedir=/home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mypackage instance=abc.mydomain.com mode=test'
+# ansible-playbook -K launch_master_rsync_instance.yml -i hosts-xxx -e 'target=master sourcedir=/home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mypackage instance=abc.mydomain.com mode=confirm'
+
+- name: Rsync an instance from the sources of the master server
+  hosts: '{{target}}'
+  become: yes
+  become_method: sudo
+  become_user: admin
+  tasks:
+  - name: Check the target is a master server
+    fail:
+      msg: "master_rsync_instance.php must be run on a master server only (host not into the group master)"
+    when: "'master' not in group_names"
+
+  - name: Launch master_rsync_instance.php
+    command: /home/admin/wwwroot/dolibarr_sellyoursaas/scripts/master_rsync_instance.php {{sourcedir}} {{instance}} {{mode}}
+    register: command_output
+
+  - debug:
+      var: command_output.stdout_lines
+
+  - name: Check result of master_rsync_instance.php
+    fail:
+      msg: "master_rsync_instance.php failed with return code {{command_output.rc}}: {{command_output.stderr | default('')}}"
+    when: command_output.rc is not defined or command_output.rc != 0

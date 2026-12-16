@@ -89,6 +89,9 @@ if (! $res && $i > 0 && file_exists(substr($tmp, 0, ($i+1))."/master.inc.php")) 
 if (! $res && $i > 0 && file_exists(dirname(substr($tmp, 0, ($i+1)))."/master.inc.php")) {
 	$res=@include dirname(substr($tmp, 0, ($i+1)))."/master.inc.php";
 }
+if (! $res && $i > 0 && file_exists(dirname(substr($tmp, 0, ($i+1)))."/master.inc.php")) {
+	$res=@include dirname(substr($tmp, 0, ($i+1)))."/master.inc.php";
+}
 // Try master.inc.php using relative path
 if (! $res && file_exists("../master.inc.php")) {
 	$res=@include "../master.inc.php";
@@ -99,8 +102,21 @@ if (! $res && file_exists("../../master.inc.php")) {
 if (! $res && file_exists("../../../master.inc.php")) {
 	$res=@include "../../../master.inc.php";
 }
+if (! $res && file_exists("../../../../master.inc.php")) {
+	$res=@include "../../../../master.inc.php";
+}
+if (! $res && file_exists(__DIR__."/../../master.inc.php")) {
+	$res=@include __DIR__."/../../master.inc.php";
+}
+if (! $res && file_exists(__DIR__."/../../../master.inc.php")) {
+	$res=@include __DIR__."/../../../master.inc.php";
+}
+if (! $res && file_exists($dolibarrdir."/htdocs/master.inc.php")) {
+	$res=@include $dolibarrdir."/htdocs/master.inc.php";
+}
 if (! $res) {
-	die("Include of master fails\n");
+	print("Include of master fails\n");
+	exit(-1);
 }
 /**
  * @var DoliDB $db

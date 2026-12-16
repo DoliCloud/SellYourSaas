@@ -40,6 +40,7 @@ if (isset($argv[1]) && in_array($argv[1], array('-h', '--help'))) {
 	print "line to launch. The command is never executed: copy it (key c or F6) or quit (F10) to get it printed.\n";
 	print "The mouse is supported to browse and select (click, wheel, right click = Esc).\n";
 	print "When a value entry is open, you can paste with the paste of your terminal (often Ctrl+Shift+V), or with F5 (or a click on Paste in the keys bar).\n";
+	print "The edition of a text value works like a single line editor: Left/Right/Home/End move the cursor, Backspace and Del edit, Ctrl+U clears, Enter validates.\n";
 	exit(0);
 }
 if (!function_exists('posix_isatty') || !posix_isatty(STDIN) || !posix_isatty(STDOUT)) {
@@ -226,6 +227,20 @@ function getToolDefinitions()
 				array('name' => 'master_instance_id', 'type' => 'text', 'required' => 1, 'help' => 'Value of $dolibarr_main_instance_unique_id of the master server (secret), or - to be prompted for it (recommended). Use the tool desktop_get_master_unique_id to build the command to get it.'),
 				array('name' => 'countrycode', 'type' => 'text', 'values' => array('FR' => '', 'BE' => '', 'CH' => '', 'ES' => '', 'IT' => '', 'DE' => ''), 'help' => 'Country code. countrycode or nocache must be provided.'),
 				array('name' => 'nocache', 'type' => 'choice', 'values' => array('' => 'use the cached archive', 'nocache' => 'rebuild the cached archive'), 'help' => 'Force the rebuild of the cached archive of the package.'),
+				array('name' => 'askvault', 'type' => 'choice', 'values' => array('' => 'ask for a sudo/become password (-K)', 'askvault' => 'use vault-encrypted passwords (--ask-vault-pass)'), 'help' => $askvaulthelp),
+			),
+		),
+		'desktop_rsync_instance.sh' => array(
+			'summary' => 'Rsync new sources to an instance from the master',
+			'desc' => "Run scripts/master_rsync_instance.php on the master server (playbook launch_master_rsync_instance.yml) to update an instance on a remote deployment server with the sources of the directory 'sourcedir' of the master (rsync).\nThe directory 'sourcedir' must contains a README.md file.\nOnly the target 'master' is accepted: the rsync is done from the master to the deployment server of the instance.",
+			'usage' => 'hostfile [target] sourcedir instance mode [askvault]',
+			'notes' => array("Use 'test' or 'diff' first, then 'confirm'.", 'Typical sourcedir: /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mymoduledir.'),
+			'params' => array(
+				array('name' => 'hostfile', 'type' => 'hostfile', 'required' => 1, 'help' => $hostfilehelp),
+				array('name' => 'target', 'type' => 'choice', 'default' => 'master', 'values' => array('master' => 'the master server'), 'help' => "Only the value master is accepted."),
+				array('name' => 'sourcedir', 'type' => 'text', 'required' => 1, 'default' => '/home/admin/wwwroot/dolibarr_documents/sellyoursaas/git', 'help' => 'Path, on the master server, of the directory with the sources to synchronize. It must contains a README.md file, e.g. /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mymoduledir.'),
+				array('name' => 'instance', 'type' => 'text', 'required' => 1, 'help' => 'Instance to update (e.g. abc.mydomain.com).'),
+				array('name' => 'mode', 'type' => 'choice', 'required' => 1, 'default' => 'test', 'values' => array('test' => 'dry run (rsync -n)', 'confirm' => 'really rsync the files', 'confirmunlock' => 'rsync, remove install.lock and create upgrade.unlock', 'diff' => 'compare the current instance with the target (dry run)', 'diffadd' => 'like diff, show added files', 'diffchange' => 'like diff, show changed files', 'testclean' => 'dry run with --delete (clean files not into the new repository)', 'confirmclean' => 'rsync with --delete (clean files not into the new repository)', 'confirmwithtestdir' => 'rsync including the directory /test'), 'help' => "Mode of the rsync. Use 'test' or 'diff' first."),
 				array('name' => 'askvault', 'type' => 'choice', 'values' => array('' => 'ask for a sudo/become password (-K)', 'askvault' => 'use vault-encrypted passwords (--ask-vault-pass)'), 'help' => $askvaulthelp),
 			),
 		),
@@ -455,6 +470,33 @@ function fitText($s, $w)
 {
 	$s = truncText($s, $w);
 	return $s.str_repeat(' ', max(0, $w - strWidth($s)));
+}
+
+/**
+ * Return the length in characters of a string
+ *
+ * @param	string	$s	String
+ * @return	int
+ */
+function strLenU($s)
+{
+	return function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s);
+}
+
+/**
+ * Return a substring of a string, from a position in characters
+ *
+ * @param	string		$s		String
+ * @param	int			$start	Start position in characters
+ * @param	int|null	$length	Length in characters, or null to go to the end of the string
+ * @return	string
+ */
+function subStrU($s, $start, $length = null)
+{
+	if ($length === null) {
+		return function_exists('mb_substr') ? mb_substr($s, $start) : substr($s, $start);
+	}
+	return function_exists('mb_substr') ? mb_substr($s, $start, $length, 'UTF-8') : substr($s, $start, $length);
 }
 
 /**
@@ -719,6 +761,8 @@ class DesktopMenu
 	public $keyBarPieces = array();
 	/** @var string */
 	public $filter = '';
+	/** @var int Position of the cursor into the value being edited (single line editor of text like parameters) */
+	public $editCursor = 0;
 	/** @var string */
 	public $status = '';
 	/** @var string */
@@ -788,6 +832,7 @@ class DesktopMenu
 	public function resetValueList()
 	{
 		$this->filter = '';
+		$this->editCursor = 0;
 		$this->valueIdx = 0;
 		$this->valueOffset = 0;
 		$this->multiTouched = false;
@@ -1325,12 +1370,26 @@ class DesktopMenu
 				$lines[] = array('text' => ' '.$l, 'style' => C_DIM);
 			}
 			$multi = ($param['type'] == 'target');
+			$isedit = in_array($param['type'], array('text', 'kv', 'cwd', 'raw'));
 			if ($this->focus == 'values' && $multi && $this->multiTouched) {
 				$lines[] = array('parts' => array(array(C_BOLD, ' Filter: '), array(C_HIGHLIGHT, $this->filter), array(C_CURSOR, ' '), array(C_DIM, '  Enter: validate selection')));
+			} elseif ($this->focus == 'values' && $isedit) {
+				// Single line editor: show a window of the value around the cursor, so the cursor is always visible
+				$editw = max(10, $lw - 9);
+				$editlen = strLenU($this->filter);
+				$editstart = ($editlen <= $editw) ? 0 : max(0, min($this->editCursor - (int) floor($editw / 2), $editlen - $editw));
+				$vis = subStrU($this->filter, $editstart, $editw);
+				$cpos = min($this->editCursor - $editstart, strLenU($vis));
+				$lines[] = array('parts' => array(
+					array(C_BOLD, ' Edit: '),
+					array(C_HIGHLIGHT, subStrU($vis, 0, $cpos)),
+					array(C_CURSOR, ($cpos < strLenU($vis) ? subStrU($vis, $cpos, 1) : ' ')),
+					array(C_HIGHLIGHT, subStrU($vis, $cpos + 1)),
+				));
 			} elseif ($this->focus == 'values') {
 				$lines[] = array('parts' => array(array(C_BOLD, ' Filter/type: '), array(C_HIGHLIGHT, $this->filter), array(C_CURSOR, ' ')));
 			} else {
-				$lines[] = array('text' => ' Enter: choose a value'.($multi ? ', Space: multi-select' : ''), 'style' => C_DIM);
+				$lines[] = array('text' => ' Enter: '.($isedit ? 'edit the value (Left/Right/Home/End, Ctrl+U to clear)' : 'choose a value').($multi ? ', Space: multi-select' : ''), 'style' => C_DIM);
 			}
 			$this->valueIdx = max(0, min($this->valueIdx, count($items) - 1));
 			$visible = max(1, $bh - 2 - count($lines));
@@ -1471,12 +1530,19 @@ class DesktopMenu
 		$param = $this->currentParam();
 		if ($text !== '') {
 			if ($this->focus == 'values') {
-				$this->filter .= $text;
+				if ($param && in_array($param['type'], array('text', 'kv', 'cwd', 'raw'))) {
+					// Insert the paste at the cursor position into the value being edited
+					$this->filter = subStrU($this->filter, 0, $this->editCursor).$text.subStrU($this->filter, $this->editCursor);
+					$this->editCursor += strLenU($text);
+				} else {
+					$this->filter .= $text;
+				}
 				$this->valueIdx = 0;
 				return '';
 			} elseif ($this->focus == 'params' && $param && in_array($param['type'], array('text', 'kv', 'cwd', 'raw', 'target'))) {
 				$this->focus = 'values';
 				$this->filter = $text;
+				$this->editCursor = strLenU($text);
 				$this->valueIdx = 0;
 				return '';
 			}
@@ -1702,15 +1768,28 @@ class DesktopMenu
 					// Typing directly on a parameter starts to fill its value
 					$this->focus = 'values';
 					$this->filter = $key;
+					$this->editCursor = strLenU($key);
 					$this->valueIdx = 0;
 				}
 				break;
 
 			case 'values':
+				$isedit = in_array($param['type'], array('text', 'kv', 'cwd', 'raw'));
 				$items = $this->getValueItems();
-				if (in_array($key, $movekeys)) {
+				if ($isedit && in_array($key, array('LEFT', 'RIGHT', 'HOME', 'END'))) {
+					// Single line editor: move the cursor into the value being edited
+					if ($key == 'LEFT') {
+						$this->editCursor = max(0, $this->editCursor - 1);
+					} elseif ($key == 'RIGHT') {
+						$this->editCursor = min(strLenU($this->filter), $this->editCursor + 1);
+					} elseif ($key == 'HOME') {
+						$this->editCursor = 0;
+					} else {
+						$this->editCursor = strLenU($this->filter);
+					}
+				} elseif (in_array($key, $movekeys)) {
 					$this->valueIdx = self::moveCursor($key, $this->valueIdx, count($items), $bh - 6);
-				} elseif ($key == 'ESC' || $key == 'LEFT') {
+				} elseif ($key == 'ESC' || (!$isedit && $key == 'LEFT')) {
 					$this->focus = 'params';
 					$this->resetValueList();
 				} elseif ($key == 'ENTER') {
@@ -1737,16 +1816,46 @@ class DesktopMenu
 						$this->valueIdx = min(count($items) - 1, $this->valueIdx + 1);
 					}
 				} elseif ($key == 'BACKSPACE') {
-					$this->filter = function_exists('mb_substr') ? mb_substr($this->filter, 0, -1, 'UTF-8') : substr($this->filter, 0, -1);
+					if ($isedit) {
+						// Delete the character before the cursor
+						if ($this->editCursor > 0) {
+							$this->filter = subStrU($this->filter, 0, $this->editCursor - 1).subStrU($this->filter, $this->editCursor);
+							$this->editCursor--;
+						}
+					} else {
+						$this->filter = subStrU($this->filter, 0, -1);
+					}
 					$this->valueIdx = 0;
-				} elseif ($key == 'CTRLU' || $key == 'DEL') {
+				} elseif ($key == 'CTRLU') {
 					$this->filter = '';
+					$this->editCursor = 0;
+					$this->valueIdx = 0;
+				} elseif ($key == 'DEL') {
+					if ($isedit) {
+						// Delete the character at the cursor
+						if ($this->editCursor < strLenU($this->filter)) {
+							$this->filter = subStrU($this->filter, 0, $this->editCursor).subStrU($this->filter, $this->editCursor + 1);
+						}
+					} else {
+						$this->filter = '';
+					}
 					$this->valueIdx = 0;
 				} elseif ($key == 'SPACE') {
-					$this->filter .= ' ';
+					if ($isedit) {
+						$this->filter = subStrU($this->filter, 0, $this->editCursor).' '.subStrU($this->filter, $this->editCursor);
+						$this->editCursor++;
+					} else {
+						$this->filter .= ' ';
+					}
 					$this->valueIdx = 0;
 				} elseif ($key != 'UNKNOWN' && $key != 'RIGHT' && $key != 'BTAB' && strWidth($key) == 1) {
-					$this->filter .= $key;
+					if ($isedit) {
+						// Insert the typed character at the cursor position
+						$this->filter = subStrU($this->filter, 0, $this->editCursor).$key.subStrU($this->filter, $this->editCursor);
+						$this->editCursor++;
+					} else {
+						$this->filter .= $key;
+					}
 					$this->valueIdx = 0;
 				}
 				break;
@@ -1940,6 +2049,7 @@ class DesktopMenu
 		if (in_array($param['type'], array('text', 'kv', 'cwd', 'raw')) && $current !== '') {
 			// Prefill the typed text with the current value so it can be edited
 			$this->filter = $current;
+			$this->editCursor = strLenU($current);
 			return;
 		}
 		foreach ($this->getValueItems() as $i => $item) {
