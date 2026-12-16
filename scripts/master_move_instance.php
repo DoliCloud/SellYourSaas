@@ -179,7 +179,7 @@ include_once DOL_DOCUMENT_ROOT.'/core/class/utils.class.php';
 
 $langs->loadLangs(array("main", "errors"));
 
-$dolibarr_main_restrict_os_commands = ($dolibarr_main_restrict_os_commands ? $dolibarr_main_restrict_os_commands.', php, rsync, ssh, cat, echo, sed' : '');
+$dolibarr_main_restrict_os_commands = (!empty($dolibarr_main_restrict_os_commands) ? $dolibarr_main_restrict_os_commands.', php, rsync, ssh, cat, echo, sed' : '');
 
 $oldinstance=isset($argv[1]) ? $argv[1] : '';
 $newinstance=isset($argv[2]) ? strtolower($argv[2]) : '';

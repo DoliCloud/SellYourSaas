@@ -126,7 +126,7 @@ include_once DOL_DOCUMENT_ROOT.'/core/class/utils.class.php';
 dol_include_once("/sellyoursaas/core/lib/sellyoursaas.lib.php");
 dol_include_once("/sellyoursaas/lib/sellyoursaas.lib.php");
 
-$dolibarr_main_restrict_os_commands = ($dolibarr_main_restrict_os_commands ? $dolibarr_main_restrict_os_commands.', php' : '');
+$dolibarr_main_restrict_os_commands = (!empty($dolibarr_main_restrict_os_commands) ? $dolibarr_main_restrict_os_commands.', php' : '');
 
 // Read /etc/sellyoursaas.conf file
 $domain='';

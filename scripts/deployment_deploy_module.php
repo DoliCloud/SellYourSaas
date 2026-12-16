@@ -209,7 +209,7 @@ include_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 require_once DOL_DOCUMENT_ROOT."/core/class/utils.class.php";
 require_once DOL_DOCUMENT_ROOT."/core/lib/company.lib.php";
 
-$dolibarr_main_restrict_os_commands = ($dolibarr_main_restrict_os_commands ? $dolibarr_main_restrict_os_commands.', cd, cp, chown, tar' : '');
+$dolibarr_main_restrict_os_commands = (!empty($dolibarr_main_restrict_os_commands) ? $dolibarr_main_restrict_os_commands.', cd, cp, chown, tar' : '');
 
 print "***** ".$script_file." ".$version." *****\n";
 

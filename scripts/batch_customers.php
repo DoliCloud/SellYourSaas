@@ -111,7 +111,7 @@ include_once DOL_DOCUMENT_ROOT.'/core/class/CMailFile.class.php';
 include_once dol_buildpath("/sellyoursaas/backoffice/lib/refresh.lib.php");		// This set $serverprice
 include_once dol_buildpath("/sellyoursaas/core/lib/sellyoursaas.lib.php");
 
-$dolibarr_main_restrict_os_commands = ($dolibarr_main_restrict_os_commands ? $dolibarr_main_restrict_os_commands.', php, backup_instance.php' : '');
+$dolibarr_main_restrict_os_commands = (!empty($dolibarr_main_restrict_os_commands) ? $dolibarr_main_restrict_os_commands.', php, backup_instance.php' : '');
 
 // Global variables
 $FORCE=0;
