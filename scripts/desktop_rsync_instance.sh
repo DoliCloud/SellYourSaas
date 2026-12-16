@@ -18,11 +18,12 @@ if [ "x$3" == "x" ]; then
    echo "Usage:   $0  hostfile  [hostgrouporname]  sourcedir  instance  mode"
    echo "         [hostgrouporname] must be 'master' (default), no other value is accepted"
    echo "         [sourcedir] is the path, on the master server, of the directory with the sources to synchronize"
-   echo "                     (it must contains a README.md file, e.g. /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mymoduledir)"
+   echo "                     (it must contains a README.md file, e.g. /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/repodir)"
    echo "         [instance] is the instance to update (e.g. abc.mydomain.com)"
    echo "         [mode] is the mode of the rsync: test|confirm|confirmunlock|diff|diffadd|diffchange|testclean|confirmclean|confirmwithtestdir"
    echo "Example: $0  myhostfile  master  /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mypackage  abc.mydomain.com  test"
    echo "Example: $0  myhostfile  master  /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mypackage  abc.mydomain.com  confirm"
+   echo "Example: $0  myhostfile  master  /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git/mypackage  abc.mydomain.com  confirmunlock"
    exit 1
 fi
 
