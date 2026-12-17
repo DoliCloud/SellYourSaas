@@ -5296,7 +5296,8 @@ class SellYourSaasUtils
 								$dbinstance->free($resql);
 							} else {
 								$error++;
-								$this->error = $dbinstance->lasterror();
+								// Add the contract, product and formula, so we know which instance/formula fails
+								$this->error = 'sellyoursaasRemoteAction: SQL to get resources fails for '.$object->ref.' - '.$producttmp->ref.' - '.$sqlformula.' - '.$dbinstance->lasterror();
 								$this->errors[] = $this->error;
 							}
 
