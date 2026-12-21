@@ -2,7 +2,7 @@
     "child": {
         "child1": {
             "child1": {
-                "directory": "/home/ldestailleur/git/dolibarr_24.0",
+                "directory": "/home/ldestailleur/git/dolibarr_dev",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -13,7 +13,7 @@
                 "width": 960
             },
             "child2": {
-                "directory": "/home/ldestailleur/git/dolimed",
+                "directory": "/home/ldestailleur/git/dolibarr-community-modules",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -30,7 +30,7 @@
         },
         "child2": {
             "child1": {
-                "directory": "/home/ldestailleur/git/dolimods",
+                "directory": "/home/ldestailleur/git/dolibarr-foundation",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -41,7 +41,7 @@
                 "width": 960
             },
             "child2": {
-                "directory": "/home/ldestailleur/git/sellyoursaas",
+                "directory": "/home/ldestailleur/git/dolibarr_24.0",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -62,7 +62,7 @@
         "type": "Paned"
     },
     "height": 992,
-    "name": "${title}",
+    "name": "Vibe Dolibarr",
     "synchronizedInput": false,
     "type": "Session",
     "uuid": "12750047-dafc-4ed6-b6b1-c69f8ea19a55",

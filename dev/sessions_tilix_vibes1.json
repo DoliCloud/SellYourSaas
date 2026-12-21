@@ -2,7 +2,7 @@
     "child": {
         "child1": {
             "child1": {
-                "directory": "/home/ldestailleur/git/dolibarr_dev",
+                "directory": "/home/ldestailleur/git/dolimed",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -13,7 +13,7 @@
                 "width": 960
             },
             "child2": {
-                "directory": "/home/ldestailleur/git/dolibarr-community-modules",
+                "directory": "/home/ldestailleur/git/dolimods",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -30,7 +30,7 @@
         },
         "child2": {
             "child1": {
-                "directory": "/home/ldestailleur/git/dolibarr-foundation",
+                "directory": "/home/ldestailleur/git/sellyoursaas",
                 "overrideCommand": "bash -ic 'vibes; exec bash'",
                 "height": 496,
                 "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
@@ -62,7 +62,7 @@
         "type": "Paned"
     },
     "height": 992,
-    "name": "${title}",
+    "name": "Vibe Dolicloud",
     "synchronizedInput": false,
     "type": "Session",
     "uuid": "44faef4c-22b3-4a8e-855c-41d2b69d6296",

@@ -6,7 +6,8 @@
 #        sessions_tilix.sh --help
 #        Without argument, the default sessions are opened, in 3 tabs:
 #        sessions_tilix.json (claudes --rc on 8 repositories),
-#        sessions_tilix_vibes1.json and sessions_tilix_vibes2.json (vibes on 4 repositories each).
+#        sessions_tilix_vibes1.json (tab "Vibe Dolicloud") and sessions_tilix_vibes2.json
+#        (tab "Vibe Dolibarr"), vibes on 4 repositories each.
 #        Default session files are looked up in the script directory.
 #        Each session file is opened as a new tab (session) of the same Tilix window:
 #        the window this script is run from when it is run from a Tilix terminal,
@@ -25,8 +26,8 @@ Usage: $(basename "$0") [session1.json [session2.json ...]]
 
 Without argument, the default sessions are opened, each one in its own tab:
   sessions_tilix.json         claudes --rc on 8 repositories
-  sessions_tilix_vibes1.json  vibes on 4 of them
-  sessions_tilix_vibes2.json  vibes on the 4 others
+  sessions_tilix_vibes1.json  tab "Vibe Dolicloud": vibes on 4 of them
+  sessions_tilix_vibes2.json  tab "Vibe Dolibarr": vibes on the 4 others
 Default session files are looked up in the script directory.
 Each session file is opened as a new tab (session) of the same Tilix window: the window
 this script is run from when it is run from a Tilix terminal, a new maximized window otherwise.
