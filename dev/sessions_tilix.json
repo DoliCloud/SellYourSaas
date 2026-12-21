@@ -1,0 +1,139 @@
+{
+    "child": {
+        "child1": {
+            "child1": {
+                "child1": {
+                    "directory": "\/home\/ldestailleur\/git\/dolibarr_dev",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 305,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "201cd366-77cf-46cb-9f70-5a1875f0a641",
+                    "width": 960
+                },
+                "child2": {
+                    "directory": "\/home\/ldestailleur\/git\/dolibarr-community-modules",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 281,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "6d9973d6-f506-4440-8958-ed9235e08781",
+                    "width": 960
+                },
+                "orientation": 1,
+                "position": 30,
+                "ratio": 0.51959114139693352,
+                "type": "Paned"
+            },
+            "child2": {
+                "child1": {
+                    "directory": "\/home\/ldestailleur\/git\/dolibarr-foundation",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 241,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "ab74d543-1470-4484-b5ab-d53b414f059b",
+                    "width": 960
+                },
+                "child2": {
+                    "directory": "\/home\/ldestailleur\/git\/dolidroid",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 241,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "24bafad1-c7c5-4452-a095-444905e57075",
+                    "width": 960
+                },
+                "orientation": 1,
+                "position": 50,
+                "ratio": 0.5,
+                "type": "Paned"
+            },
+            "orientation": 1,
+            "position": 50,
+            "ratio": 0.5,
+            "type": "Paned"
+        },
+        "child2": {
+            "child1": {
+                "child1": {
+                    "directory": "\/home\/ldestailleur\/git\/dolibarr_24.0",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 241,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "35a0bd4c-a1b7-486b-80b7-f353912934fe",
+                    "width": 959
+                },
+                "child2": {
+                    "directory": "\/home\/ldestailleur\/git\/dolimed",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 241,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "0c785bba-b1df-4f03-a76d-f73cd6efb0b2",
+                    "width": 959
+                },
+                "orientation": 1,
+                "position": 24,
+                "ratio": 0.498964803312629379,
+                "type": "Paned"
+            },
+            "child2": {
+                "child1": {
+                    "directory": "\/home\/ldestailleur\/git\/dolimods",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 243,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "00582708-e1c4-423c-b992-2c5936f9380e",
+                    "width": 959
+                },
+                "child2": {
+                    "directory": "\/home\/ldestailleur\/git\/sellyoursaas",
+                    "overrideCommand": "bash -ic 'claudes --rc; exec bash'",
+                    "height": 264,
+                    "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                    "readOnly": false,
+                    "synchronizedInput": false,
+                    "type": "Terminal",
+                    "uuid": "97f8e4da-007d-401a-a87d-4c890fc11816",
+                    "width": 959
+                },
+                "orientation": 1,
+                "position": 24,
+                "ratio": 0.478346456692913369,
+                "type": "Paned"
+            },
+            "orientation": 1,
+            "position": 48,
+            "ratio": 0.486895161290322565,
+            "type": "Paned"
+        },
+        "orientation": 0,
+        "position": 50,
+        "ratio": 0.5,
+        "type": "Paned"
+    },
+    "height": 992,
+    "name": "${title}",
+    "synchronizedInput": false,
+    "type": "Session",
+    "uuid": "b302f2ee-3ad4-4474-82fb-e889413ae4a1",
+    "version": "1.0",
+    "width": 1920
+}

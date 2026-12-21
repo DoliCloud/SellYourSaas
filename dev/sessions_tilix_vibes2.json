@@ -1,0 +1,71 @@
+{
+    "child": {
+        "child1": {
+            "child1": {
+                "directory": "/home/ldestailleur/git/dolibarr_24.0",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "5e08f444-8d7c-46f3-ad19-93d768bf03ee",
+                "width": 960
+            },
+            "child2": {
+                "directory": "/home/ldestailleur/git/dolimed",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "a12edfda-4b45-4322-835b-2be08eb59225",
+                "width": 960
+            },
+            "orientation": 1,
+            "position": 50,
+            "ratio": 0.5,
+            "type": "Paned"
+        },
+        "child2": {
+            "child1": {
+                "directory": "/home/ldestailleur/git/dolimods",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "61c988ea-5572-4af1-a489-92b3145592f7",
+                "width": 960
+            },
+            "child2": {
+                "directory": "/home/ldestailleur/git/sellyoursaas",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "94d0f0b2-dca5-44b3-b23d-786120298ec0",
+                "width": 960
+            },
+            "orientation": 1,
+            "position": 50,
+            "ratio": 0.5,
+            "type": "Paned"
+        },
+        "orientation": 0,
+        "position": 50,
+        "ratio": 0.5,
+        "type": "Paned"
+    },
+    "height": 992,
+    "name": "${title}",
+    "synchronizedInput": false,
+    "type": "Session",
+    "uuid": "12750047-dafc-4ed6-b6b1-c69f8ea19a55",
+    "version": "1.0",
+    "width": 1920
+}

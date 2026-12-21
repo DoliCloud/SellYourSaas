@@ -1,0 +1,71 @@
+{
+    "child": {
+        "child1": {
+            "child1": {
+                "directory": "/home/ldestailleur/git/dolibarr_dev",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "7255487e-2b81-42db-8751-f3ec1726c1eb",
+                "width": 960
+            },
+            "child2": {
+                "directory": "/home/ldestailleur/git/dolibarr-community-modules",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "68f62795-3c59-4392-81d3-45822f1ec874",
+                "width": 960
+            },
+            "orientation": 1,
+            "position": 50,
+            "ratio": 0.5,
+            "type": "Paned"
+        },
+        "child2": {
+            "child1": {
+                "directory": "/home/ldestailleur/git/dolibarr-foundation",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "39311a00-07cb-4072-b206-149673483481",
+                "width": 960
+            },
+            "child2": {
+                "directory": "/home/ldestailleur/git/dolidroid",
+                "overrideCommand": "bash -ic 'vibes; exec bash'",
+                "height": 496,
+                "profile": "2b7c4080-0ddd-46c5-8f23-563fd3ba789d",
+                "readOnly": false,
+                "synchronizedInput": false,
+                "type": "Terminal",
+                "uuid": "dcd94709-19a4-4995-8967-ea85be8e027a",
+                "width": 960
+            },
+            "orientation": 1,
+            "position": 50,
+            "ratio": 0.5,
+            "type": "Paned"
+        },
+        "orientation": 0,
+        "position": 50,
+        "ratio": 0.5,
+        "type": "Paned"
+    },
+    "height": 992,
+    "name": "${title}",
+    "synchronizedInput": false,
+    "type": "Session",
+    "uuid": "44faef4c-22b3-4a8e-855c-41d2b69d6296",
+    "version": "1.0",
+    "width": 1920
+}
