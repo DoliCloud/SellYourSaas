@@ -21,9 +21,9 @@
  *	\ingroup    sellyoursaas
  *	\brief      Script to run from a remote computer to change the password of the osu* user
  *	            of a SellYourSaas instance, from the instance name: the contract is read on the
- *	            master to get the osu* login (username_os) and the server hosting the instance
- *	            (hostname_os), then the unix password is changed on that server and the extrafield
- *	            password_os of the contract is updated on the master.
+ *	            master to get the osu* login (username_os) and the deployment server domain that
+ *	            hosts the instance, then the unix password is changed on that server and the
+ *	            extrafield password_os of the contract is updated on the master.
  */
 
 if (!defined('NOSESSION')) {
@@ -57,14 +57,16 @@ if (! isset($argv[3])) {	// Check parameters
 	print 'Change the password of the osu* user of a SellYourSaas instance, from the instance name.'."\n";
 	print 'This script must be ran remotely from an allowed desktop and a user that already has a root access on servers.'."\n";
 	print 'The contract of the instance is read on the master to get the osu* login (username_os) and the'."\n";
-	print 'server that hosts the instance (hostname_os). Then the unix password is changed on that server'."\n";
+	print 'deployment server domain that hosts the instance. Then the unix password is changed on that server'."\n";
 	print 'and the extrafield password_os of the contract is updated on the master, so both stays synchronized.'."\n";
 	print "\n";
-	print "Usage:\n".$script_file." hostfile instance update userpassword=\"newpassword\"\n";
+	print "Usage:\n".$script_file." hostfile instance update userpassword=\"newpassword\" [target=\"server\"]\n";
 	print "\n";
 	print "  hostfile      is the ansible inventory file prefix (myhosts will use file scripts/ansible/hosts-myhosts)\n";
 	print "  instance      is the full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com)\n";
 	print "  userpassword  is the new password (mandatory)\n";
+	print "  target        is optional. Force the ansible target (server hostname) instead of the deployment\n";
+	print "                server domain deducted from the contract\n";
 	print "\n";
 	print "Example:\n";
 	print "  ".$script_file.' myhosts myinstance.with1.example.com update userpassword="MyNewPassword"'."\n";
@@ -84,13 +86,17 @@ $action = isset($argv[3]) ? $argv[3] : '';
 
 // named params (key=value)
 $userpassword = '';
-for ($i = 4; $i <= 5; $i++) {
+$targetserver = '';
+for ($i = 4; $i <= 6; $i++) {
 	$moreparam = empty($argv[$i]) ? '' : $argv[$i];
 	if ($moreparam) {
 		$arrayparam = explode('=', $moreparam, 2);
 		if (count($arrayparam) == 2) {
 			if ($arrayparam[0] == 'userpassword') {
 				$userpassword = $arrayparam[1];
+			}
+			if ($arrayparam[0] == 'target') {
+				$targetserver = $arrayparam[1];
 			}
 		}
 	}
@@ -113,6 +119,10 @@ if (empty($userpassword)) {
 	echo "Error: The parameter userpassword=\"newpassword\" is mandatory.\n";
 	exit(-1);
 }
+if ($targetserver !== '' && ! preg_match('/^[a-zA-Z0-9.*-]+$/', $targetserver)) {
+	echo "Error: Bad parameter target '".$targetserver."'.\n";
+	exit(-1);
+}
 print "Warning: the password given on the command line is visible into your shell history.\n";
 
 // Pass the secret to ansible with a temporary vars file (mode 600) instead of the command line,
@@ -131,7 +141,7 @@ echo "Go into directory $path./ansible\n";
 
 chdir($path.'/ansible');
 
-// Step 1: read on the master the contract of the instance, to get the osu* login and the server
+// Step 1: read on the master the contract of the instance, to get the osu* login and the deployment server
 print "\n----- Step 1/3: Read on master the contract of instance ".$instance." -----\n";
 $command = "ansible-playbook -K update_osu_password_master.yml -i hosts-".$hostfile;
 $command .= " -e 'target=master instance=".$instance." mode=check'";
@@ -143,9 +153,10 @@ if ($ret != 0) {
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
-// Extract the osu* login and the server from the output of the master script
+// Extract the osu* login, the instance hostname and the deployment server from the output of the master script
 $usernameos = '';
 $hostnameos = '';
+$deploymentserver = '';
 foreach ($output as $line) {
 	if (preg_match('/USERNAME_OS=([a-zA-Z0-9_-]+)/', $line, $reg)) {
 		$usernameos = $reg[1];
@@ -153,25 +164,48 @@ foreach ($output as $line) {
 	if (preg_match('/HOSTNAME_OS=([a-zA-Z0-9.-]+)/', $line, $reg)) {
 		$hostnameos = $reg[1];
 	}
+	if (preg_match('/DEPLOYMENT_SERVER=([a-zA-Z0-9.-]+)/', $line, $reg)) {
+		$deploymentserver = $reg[1];
+	}
 }
 if (empty($usernameos) || empty($hostnameos)) {
-	print "Error: Could not get the osu* login and the server from the master output. Nothing was modified.\n";
+	print "Error: Could not get the osu* login and the instance hostname from the master output. Nothing was modified.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $usernameos) || ! preg_match('/^[a-zA-Z0-9.-]+$/', $hostnameos)) {
 	print "Error: Bad values got from master (username_os='".$usernameos."', hostname_os='".$hostnameos."'). Nothing was modified.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
-print "Instance ".$instance." uses osu* login ".$usernameos." on server ".$hostnameos.".\n";
+
+// Resolve the ansible target: the server that hosts the instance
+$targetprovided = ($targetserver !== '');
+if (! $targetprovided) {
+	$targetserver = $deploymentserver;
+}
+if ($targetserver === '') {
+	print "Error: Could not deduce the deployment server from the contract. Nothing was modified.\n";
+	print "Rerun with the parameter target=\"serverhostname\" to force the target server.\n";
+	cleanupAndExit($secretvarsfile, $currentdir, 1);
+}
+if (! $targetprovided) {
+	// The deducted target must be a host of the inventory (a manual target can be a pattern, so it is not checked)
+	$inventoryhosts = getInventoryHosts('hosts-'.$hostfile);
+	if (count($inventoryhosts) && ! in_array($targetserver, $inventoryhosts)) {
+		print "Error: The deducted deployment server '".$targetserver."' was not found into the inventory hosts-".$hostfile.". Nothing was modified.\n";
+		print "Rerun with the parameter target=\"serverhostname\" to force the target server.\n";
+		cleanupAndExit($secretvarsfile, $currentdir, 1);
+	}
+}
+print "Instance ".$instance." uses osu* login ".$usernameos." on server ".$targetserver." (instance hostname ".$hostnameos.").\n";
 
 // Step 2: change the unix password on the server that hosts the instance
-print "\n----- Step 2/3: Change the unix password of ".$usernameos." on ".$hostnameos." -----\n";
+print "\n----- Step 2/3: Change the unix password of ".$usernameos." on ".$targetserver." -----\n";
 $command = "ansible-playbook -K change_osu_password.yml -i hosts-".$hostfile;
-$command .= " -e 'target=".$hostnameos." osu_user=".$usernameos."'";
+$command .= " -e 'target=".$targetserver." osu_user=".$usernameos."'";
 $command .= " -e '@".$secretvarsfile."'";
 $ret = runPlaybook($command, $output);
 if ($ret != 0) {
-	print "Error: Failed to change the unix password on ".$hostnameos.". The contract on master was not modified.\n";
+	print "Error: Failed to change the unix password on ".$targetserver.". The contract on master was not modified.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
@@ -182,12 +216,12 @@ $command .= " -e 'target=master instance=".$instance." mode=confirm'";
 $command .= " -e '@".$secretvarsfile."'";
 $ret = runPlaybook($command, $output);
 if ($ret != 0) {
-	print "\nError: The unix password WAS changed on ".$hostnameos." but the extrafield password_os of the contract WAS NOT updated.\n";
+	print "\nError: The unix password WAS changed on ".$targetserver." but the extrafield password_os of the contract WAS NOT updated.\n";
 	print "To fix, update manually the extrafield 'Password OS' of the contract of ".$instance." with the new password, or rerun this script.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
-print "\nSuccess: the unix password of ".$usernameos." on ".$hostnameos." and the extrafield password_os of the contract of ".$instance." are now synchronized.\n";
+print "\nSuccess: the unix password of ".$usernameos." on ".$targetserver." and the extrafield password_os of the contract of ".$instance." are now synchronized.\n";
 print "Finished.\n";
 cleanupAndExit($secretvarsfile, $currentdir, 0);
 
@@ -225,4 +259,38 @@ function cleanupAndExit($secretvarsfile, $currentdir, $exitcode)
 	@unlink($secretvarsfile);
 	chdir($currentdir);
 	exit($exitcode);
+}
+
+/**
+ * Return the list of hostnames declared into an ansible inventory file.
+ *
+ * @param	string	$inventoryfile	Path of the inventory file (relative to the current directory)
+ *	@return		array<int,string>		List of hostnames
+ */
+function getInventoryHosts($inventoryfile)
+{
+	$hosts = array();
+	$lines = @file($inventoryfile);
+	if (is_array($lines)) {
+		$invarssection = false;
+		foreach ($lines as $line) {
+			$line = trim($line);
+			if ($line === '' || $line[0] == '#' || $line[0] == ';') {
+				continue;
+			}
+			if ($line[0] == '[') {
+				// Section header: skip variables sections like [all:vars]
+				$invarssection = (strpos($line, ':vars') !== false);
+				continue;
+			}
+			if ($invarssection) {
+				continue;
+			}
+			$tmp = preg_split('/\s+/', $line);
+			if (! empty($tmp[0])) {
+				$hosts[] = $tmp[0];
+			}
+		}
+	}
+	return $hosts;
 }

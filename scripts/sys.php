@@ -264,14 +264,15 @@ function getToolDefinitions()
 		),
 		'desktop_admin_osusers.php' => array(
 			'summary' => 'Change the password of an osu* instance user',
-			'desc' => "Change the password of the osu* unix account of an instance, from the instance name.\nThe contract of the instance is read on the master (playbook update_osu_password_master.yml and script master_change_osu_password.php) to get the osu* login (username_os) and the server that hosts the instance (hostname_os).\nThen the unix password is changed on that server (playbook change_osu_password.yml) and the extrafield password_os of the contract is updated on the master, so both stays synchronized.",
-			'usage' => 'hostfile instance update userpassword="newpassword"',
-			'notes' => array('The instance is the full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com). The server and the osu* login are deducted from the contract on the master.', 'The parameter userpassword is mandatory. A password given here is visible in your shell history.'),
+			'desc' => "Change the password of the osu* unix account of an instance, from the instance name.\nThe contract of the instance is read on the master (playbook update_osu_password_master.yml and script master_change_osu_password.php) to get the osu* login (username_os) and the deployment server domain that hosts the instance (from deployment_host or the parent domain of the instance name).\nThen the unix password is changed on that server (playbook change_osu_password.yml) and the extrafield password_os of the contract is updated on the master, so both stays synchronized.",
+			'usage' => 'hostfile instance update userpassword="newpassword" [target="server"]',
+			'notes' => array('The instance is the full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com). The osu* login and the server are deducted from the contract on the master.', 'The parameter userpassword is mandatory. A password given here is visible in your shell history.', 'Use target="serverhostname" only if the deducted server is not the right one (the deducted value is checked against the inventory).'),
 			'params' => array(
 				array('name' => 'hostfile', 'type' => 'hostfile', 'required' => 1, 'help' => $hostfilehelp),
 				array('name' => 'instance', 'type' => 'text', 'required' => 1, 'help' => 'Full name of the instance (ref_customer of the contract), e.g. myinstance.with1.example.com. The osu* login and the server are deducted from the contract on the master.'),
 				array('name' => 'action', 'type' => 'choice', 'required' => 1, 'default' => 'update', 'values' => array('update' => 'change the password'), 'help' => 'Action on the osu* account.'),
 				array('name' => 'userpassword', 'type' => 'kv', 'required' => 1, 'help' => 'New password (mandatory).'),
+				array('name' => 'target', 'type' => 'kv', 'help' => 'Optional. Force the ansible target (server hostname) instead of the deployment server domain deducted from the contract.'),
 			),
 		),
 		'desktop_switchipv6.sh' => array(

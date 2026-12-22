@@ -196,8 +196,9 @@ if (empty($instance) || empty($mode) || ! in_array($mode, array('check', 'confir
 	print "\n";
 	print "  instance   Full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com).\n";
 	print "             The osu* login (username_os) and the server (hostname_os) are read from the contract.\n";
-	print "  check      Only check that the contract exists and print its username_os and hostname_os\n";
-	print "             (lines USERNAME_OS=... and HOSTNAME_OS=... are output for the caller to parse).\n";
+	print "  check      Only check that the contract exists and print its username_os, hostname_os and\n";
+	print "             deployment server domain (lines USERNAME_OS=..., HOSTNAME_OS=... and DEPLOYMENT_SERVER=...\n";
+	print "             are output for the caller to parse).\n";
 	print "  confirm    Update the extrafield password_os with the new password read from stdin\n";
 	print "\n";
 	print "Example: $script_file myinstance.with1.example.com check\n";
@@ -219,7 +220,7 @@ if (! preg_match('/^[a-zA-Z0-9._-]+$/', $instance)) {
 }
 
 // Search the contract with this ref_customer (instance name)
-$sqlsearchcontract = "SELECT c.rowid, c.ref_customer, ce.username_os, ce.hostname_os";
+$sqlsearchcontract = "SELECT c.rowid, c.ref_customer, ce.username_os, ce.hostname_os, ce.deployment_host";
 $sqlsearchcontract .= " FROM ".$dbmaster->prefix()."contrat as c";
 $sqlsearchcontract .= ", ".$dbmaster->prefix()."contrat_extrafields as ce";
 $sqlsearchcontract .= " WHERE ce.fk_object = c.rowid";
@@ -244,6 +245,7 @@ $contractid = (int) $objcontract->rowid;
 $refcustomer = $objcontract->ref_customer;
 $usernameos = $objcontract->username_os;
 $hostnameos = $objcontract->hostname_os;
+$deploymenthost = $objcontract->deployment_host;
 
 if (empty($usernameos) || empty($hostnameos)) {
 	print "Error: The contract ".$refcustomer." has no username_os or no hostname_os registered. Nothing done.\n";
@@ -255,9 +257,38 @@ if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $usernameos)) {
 }
 
 print "Contract found: ref_customer=".$refcustomer." (rowid=".$contractid."), username_os=".$usernameos.", hostname_os=".$hostnameos."\n";
+
+// Resolve the domain of the deployment server that hosts the instance
+$deploymentserverdomain = '';
+if (! empty($deploymenthost)) {
+	// deployment_host is the ip of the deployment server: find the server object to get its domain (ref)
+	$sqlsearchserver = "SELECT ref FROM ".$dbmaster->prefix()."sellyoursaas_deploymentserver";
+	$sqlsearchserver .= " WHERE ipaddress = '".$dbmaster->escape($deploymenthost)."'";
+	$sqlsearchserver .= " OR ref = '".$dbmaster->escape($deploymenthost)."'";
+	$sqlsearchserver .= " LIMIT 1";
+	$resqlsearchserver = $dbmaster->query($sqlsearchserver);
+	if ($resqlsearchserver) {
+		$objserver = $dbmaster->fetch_object($resqlsearchserver);
+		if ($objserver) {
+			$deploymentserverdomain = $objserver->ref;
+		}
+	} else {
+		dol_syslog("Failed to search the deployment server with ipaddress '".$deploymenthost."' : ".$dbmaster->lasterror(), LOG_WARNING);
+	}
+}
+if (empty($deploymentserverdomain)) {
+	// Fallback: the domain of the deployment server is the parent domain of the instance name
+	// (same convention as into sellyoursaasutils.class.php with explode('.', ref_customer, 2))
+	$tmpexplode = explode('.', $refcustomer, 2);
+	if (! empty($tmpexplode[1])) {
+		$deploymentserverdomain = $tmpexplode[1];
+	}
+}
+
 // Lines output in a parseable format for the caller (desktop_admin_osusers.php)
 print "USERNAME_OS=".$usernameos."\n";
 print "HOSTNAME_OS=".$hostnameos."\n";
+print "DEPLOYMENT_SERVER=".$deploymentserverdomain."\n";
 
 if ($mode == 'check') {
 	print "Check OK.\n";
