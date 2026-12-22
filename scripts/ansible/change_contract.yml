@@ -1,0 +1,43 @@
+---
+# Script to run master_edit_contract.php on the master server, to check the contract
+# of an instance (get its username_os and hostname_os) or to update one of its extrafields.
+# This playbook is launched by scripts/desktop_admin_osusers.php
+#
+# The extrafield to edit is given by the parameter field (only password_os and password_db are
+# allowed by the PHP script). Default is password_os.
+#
+# To run it manually:
+# ansible-playbook -K change_contract.yml -i hosts-xxx -e 'target=master instance=myinstance.with1.example.com field=password_os mode=check'
+# ansible-playbook -K change_contract.yml -i hosts-xxx -e 'target=master instance=myinstance.with1.example.com field=password_os mode=confirm' -e @secretvarsfile
+# ansible-playbook -K change_contract.yml -i hosts-xxx -e 'target=master instance=myinstance.with1.example.com field=password_db mode=confirm' -e @secretvarsfile
+# where secretvarsfile is a file (mode 600) containing: osu_password: 'the new password'
+# (the password is read from stdin by the PHP script in mode confirm only)
+
+- name: Check or update the password_os extrafield of an instance contract on the master
+  hosts: '{{target}}'
+  become: yes
+  become_method: sudo
+  become_user: admin
+  tasks:
+    - name: Check the target is a master server
+      fail:
+        msg: "master_edit_contract.php must be run on a master server only (host not into the group master)"
+      when: "'master' not in group_names"
+
+    # The password is sent on stdin in mode confirm only (the PHP script reads it then), so it is not visible with ps on servers.
+    # no_log hides the task arguments (so the secret) in the output, so output and errors are shown by the next tasks.
+    - name: Launch master_edit_contract.php
+      command: /home/admin/wwwroot/dolibarr_sellyoursaas/scripts/master_edit_contract.php {{instance}} {{field | default('password_os')}} {{mode}}
+      args:
+        stdin: '{{osu_password if mode == "confirm" else ""}}'
+      no_log: true
+      failed_when: false
+      register: command_output
+
+    - debug:
+        var: command_output.stdout_lines
+
+    - name: Check result of master_edit_contract.php
+      fail:
+        msg: "master_edit_contract.php failed with return code {{command_output.rc}}: {{command_output.stderr | default('')}}"
+      when: command_output.rc is not defined or command_output.rc != 0

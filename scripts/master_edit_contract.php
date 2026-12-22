@@ -16,17 +16,17 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  * or see http://www.gnu.org/
  *
- * Check or update the extrafield password_os of the contract of an instance,
+ * Check or update an extrafield (password_os or password_db) of the contract of an instance,
  * from the instance name (ref_customer). The osu* login (username_os) and the
  * server hosting the instance (hostname_os) are read from the contract.
  * This script is ran on the master server, launched by the ansible playbook
- * update_osu_password_master.yml itself launched by desktop_admin_osusers.php
+ * change_contract.yml itself launched by desktop_admin_osusers.php
  */
 
 /**
- *	\file       sellyoursaas/scripts/master_change_osu_password.php
+ *	\file       sellyoursaas/scripts/master_edit_contract.php
  *	\ingroup    sellyoursaas
- *	\brief      Script to check or update the password_os extrafield of the contract of an instance
+ *	\brief      Script to check or update an extrafield (password_os or password_db) of the contract of an instance
  */
 
 if (!defined('NOREQUIREDB')) {
@@ -54,7 +54,11 @@ $version='1.0';
 $error=0;
 
 $instance=isset($argv[1]) ? $argv[1] : '';
-$mode=isset($argv[2]) ? $argv[2] : '';
+$field=isset($argv[2]) ? $argv[2] : '';
+$mode=isset($argv[3]) ? $argv[3] : '';
+
+// Protection: only these extrafields can be edited by this script
+$allowedfields = array('password_os', 'password_db');
 
 // Include Dolibarr environment
 @set_time_limit(0);							// No timeout for this script
@@ -190,19 +194,20 @@ if (empty($db)) {
 	$db=$dbmaster;
 }
 
-if (empty($instance) || empty($mode) || ! in_array($mode, array('check', 'confirm'))) {
-	print "Check or update the extrafield password_os of the contract of an instance.\n";
-	print "Usage: $script_file instance (check|confirm)\n";
+if (empty($instance) || empty($field) || empty($mode) || ! in_array($mode, array('check', 'confirm'))) {
+	print "Check or update an extrafield of the contract of an instance.\n";
+	print "Usage: $script_file instance field (check|confirm)\n";
 	print "\n";
 	print "  instance   Full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com).\n";
 	print "             The osu* login (username_os) and the server (hostname_os) are read from the contract.\n";
+	print "  field      Name of the extrafield to edit. Only these fields are allowed: ".implode(', ', $allowedfields)."\n";
 	print "  check      Only check that the contract exists and print its username_os, hostname_os and\n";
 	print "             deployment server domain (lines USERNAME_OS=..., HOSTNAME_OS=... and DEPLOYMENT_SERVER=...\n";
 	print "             are output for the caller to parse).\n";
-	print "  confirm    Update the extrafield password_os with the new password read from stdin\n";
+	print "  confirm    Update the extrafield with the new value read from stdin\n";
 	print "\n";
-	print "Example: $script_file myinstance.with1.example.com check\n";
-	print "Example: echo 'newpassword' | $script_file myinstance.with1.example.com confirm\n";
+	print "Example: $script_file myinstance.with1.example.com password_os check\n";
+	print "Example: echo 'newpassword' | $script_file myinstance.with1.example.com password_os confirm\n";
 	print "\n";
 	print "Return code: 0 if success, <>0 if error\n";
 	print "\n";
@@ -216,6 +221,12 @@ if (0 == posix_getuid() && !getDolGlobalString('SELLYOURSAAS_SCRIPT_BYPASS_ROOT_
 
 if (! preg_match('/^[a-zA-Z0-9._-]+$/', $instance)) {
 	print "Error: Bad instance name '".$instance."'.\n";
+	exit(-1);
+}
+
+// Protection: refuse any extrafield not into the whitelist (the field name is used as SQL column name)
+if (! in_array($field, $allowedfields)) {
+	print "Error: Bad extrafield '".$field."'. Only these fields can be edited: ".implode(', ', $allowedfields).".\n";
 	exit(-1);
 }
 
@@ -307,7 +318,7 @@ if (empty($newpassword)) {
 }
 
 $sqlupdatepassword = "UPDATE ".$dbmaster->prefix()."contrat_extrafields";
-$sqlupdatepassword .= " SET password_os = '".$dbmaster->escape($newpassword)."'";
+$sqlupdatepassword .= " SET ".$field." = '".$dbmaster->escape($newpassword)."'";
 $sqlupdatepassword .= " WHERE fk_object = ".$contractid;
 
 $resqlupdatepassword = $dbmaster->query($sqlupdatepassword);
@@ -316,11 +327,13 @@ if (! $resqlupdatepassword) {
 	exit(-7);
 }
 
-dol_syslog("Password OS changed for instance ".$refcustomer." (osu user ".$usernameos.", contract rowid=".$contractid.")", LOG_INFO);
-print "Extrafield password_os updated on contract ".$refcustomer." (rowid=".$contractid.").\n";
+dol_syslog("Extrafield ".$field." changed for instance ".$refcustomer." (osu user ".$usernameos.", contract rowid=".$contractid.")", LOG_INFO);
+print "Extrafield ".$field." updated on contract ".$refcustomer." (rowid=".$contractid.").\n";
 
 // Check that the new password allows to open a ssh session on the instance server (warning only, no failure)
-if (function_exists('ssh2_connect') && ! empty($hostnameos)) {
+if ($field != 'password_os') {
+	print "Note: SSH check skipped (only relevant for the field password_os).\n";
+} elseif (function_exists('ssh2_connect') && ! empty($hostnameos)) {
 	$serverport = getDolGlobalInt('SELLYOURSAAS_SSH_SERVER_PORT', 22);
 	$connection = @ssh2_connect($hostnameos, $serverport);
 	if ($connection) {

@@ -143,8 +143,8 @@ chdir($path.'/ansible');
 
 // Step 1: read on the master the contract of the instance, to get the osu* login and the deployment server
 print "\n----- Step 1/3: Read on master the contract of instance ".$instance." -----\n";
-$command = "ansible-playbook -K update_osu_password_master.yml -i hosts-".$hostfile;
-$command .= " -e 'target=master instance=".$instance." mode=check'";
+$command = "ansible-playbook -K change_contract.yml -i hosts-".$hostfile;
+$command .= " -e 'target=master instance=".$instance." field=password_os mode=check'";
 $command .= " -e '@".$secretvarsfile."'";
 $output = array();
 $ret = runPlaybook($command, $output);
@@ -211,8 +211,8 @@ if ($ret != 0) {
 
 // Step 3: update the extrafield password_os of the contract on the master
 print "\n----- Step 3/3: Update the extrafield password_os of the contract on master -----\n";
-$command = "ansible-playbook -K update_osu_password_master.yml -i hosts-".$hostfile;
-$command .= " -e 'target=master instance=".$instance." mode=confirm'";
+$command = "ansible-playbook -K change_contract.yml -i hosts-".$hostfile;
+$command .= " -e 'target=master instance=".$instance." field=password_os mode=confirm'";
 $command .= " -e '@".$secretvarsfile."'";
 $ret = runPlaybook($command, $output);
 if ($ret != 0) {
