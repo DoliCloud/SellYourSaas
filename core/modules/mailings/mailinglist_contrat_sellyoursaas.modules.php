@@ -42,6 +42,47 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 
 
 	/**
+	 * Extract the main application version from an instance version value.
+	 *
+	 * @param string $value Value stored in options_instanceversion or filter input
+	 * @return string Version number, or empty string if not found
+	 */
+	private function extractMainVersion($value)
+	{
+		$version = '';
+		$matches = array();
+
+		if (preg_match('~(?:^|\s*/\s*)MAIN_VERSION_LAST_UPGRADE\s*=\s*([^\s/]+)~', $value, $matches)) {
+			$version = $matches[1];
+		} elseif (preg_match('/^[0-9]+(?:\.[0-9]+){0,2}$/', $value)) {
+			$version = $value;
+		}
+
+		if ($version && !preg_match('/^[0-9]+(?:\.[0-9]+){0,2}(?:[-.]?[a-zA-Z0-9]+)*$/', $version)) {
+			return '';
+		}
+
+		return $version;
+	}
+
+
+	/**
+	 * Check whether an instance version is lower than or equal to the filter.
+	 *
+	 * @param string $instanceversion Value stored in options_instanceversion
+	 * @param string $filterversion   Maximum version or MAIN_VERSION_LAST_UPGRADE value to match
+	 * @return bool
+	 */
+	private function isInstanceVersionMatchingFilter($instanceversion, $filterversion)
+	{
+		$currentversion = $this->extractMainVersion($instanceversion);
+		$maximumversion = $this->extractMainVersion($filterversion);
+
+		return $currentversion !== '' && $maximumversion !== '' && version_compare($currentversion, $maximumversion, '<=');
+	}
+
+
+	/**
 	 *   Affiche formulaire de filtre qui apparait dans page de selection des destinataires de mailings
 	 *
 	 *   @return     string      Retourne zone select
@@ -50,6 +91,7 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 	{
 		global $langs; //TODO:
 		$langs->load("members");
+		$langs->load("sellyoursaas@sellyoursaas");
 
 		$form = new Form($this->db);
 		$formother = new FormAdmin($this->db);
@@ -75,12 +117,17 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 		$s .= '<br>';
 
 		$s .= img_picto('', 'product', 'class="pictofixedwidth"');
-		$s .= $form->select_produits(GETPOST('contract_sellyoursaas_productid', 'int'), 'contract_sellyoursaas_productid', '', 20, 0, 1, 2, '', 0, array(), 0, '1', 0, '', 0, '', array(), 1);
+		$s .= $form->select_produits(GETPOST('contract_sellyoursaas_productid', 'int'), 'contract_sellyoursaas_productid', '', 20, 0, 1, 2, '', 0, array(), 0, '1', 0, 'maxwidth500 widthcentpercentminusx', 0, '', array(), 1);
 		$s .= '<br>';
 
 		$s .= '<input value="'.GETPOST('contractpricetotal', 'int').'" name="contractpricetotal" class="width100 right marginrightonly" title="'.$langs->trans("UnitPriceOfLine").'" placeholder="'.$langs->trans("UnitPriceOfLine").'">';
 		$s .= '<input value="'.GETPOST('quantityproduct', 'int').'" name="quantityproduct" class="width100 right marginrightonly" title="'.$langs->trans("Quantity").'" placeholder="'.$langs->trans("Quantity").'">';
 		$s .= '<input value="'.GETPOST('discountproduct', 'int').'" name="discountproduct" class="width100 right marginrightonly" title="'.$langs->trans("Discount").'" placeholder="'.$langs->trans("Discount").'">';
+
+		$s .= '<br>';
+		$s .= img_picto($langs->trans("InstanceVersion"), 'contract', 'class="pictofixedwidth"');
+		$s .= '<label for="contract_sellyoursaas_instanceversion">'.$langs->trans("InstanceVersion").' &lt;=</label> ';
+		$s .= '<input type="text" id="contract_sellyoursaas_instanceversion" name="contract_sellyoursaas_instanceversion" class="flat maxwidth300" value="'.dolPrintHTMLForAttribute(GETPOST('contract_sellyoursaas_instanceversion', 'alpha')).'" placeholder="MAIN_VERSION_LAST_UPGRADE=x.y.z">';
 		return $s;
 	}
 
@@ -108,7 +155,7 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 	public function add_to_target($mailing_id, $filtersarray = array())
 	{
 		// phpcs:enable
-		global $conf;
+		global $conf, $langs;
 
 		$target = array();
 		$cibles = array();
@@ -118,8 +165,18 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 		$contractpricetotal = price2num(GETPOST('contractpricetotal'));
 		$quantityproduct = price2num(GETPOST('quantityproduct'));
 		$discountproduct = price2num(GETPOST('discountproduct'));
+		$instanceversionfilter = (string) GETPOST('contract_sellyoursaas_instanceversion', 'alpha');
+		$instanceversion = $this->extractMainVersion($instanceversionfilter);
+		if ($instanceversionfilter !== '' && $instanceversion === '') {
+			$langs->load("sellyoursaas@sellyoursaas");
+			$this->error = $langs->trans("ErrorInvalidField", $langs->trans("InstanceVersion"));
+			return -1;
+		}
 
 		$sql = " SELECT DISTINCT s.rowid as id, s.email, s.nom as lastname, '' as firstname, s.default_lang, c.code as country_code, c.label as country_label";
+		if ($instanceversion !== '') {
+			$sql .= ", coe.options_instanceversion as instanceversion";
+		}
 		$sql .= " FROM ".MAIN_DB_PREFIX."societe as s";
 		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."societe_extrafields as se on se.fk_object = s.rowid";
 		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."c_country as c on s.fk_pays = c.rowid";
@@ -128,6 +185,11 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 			$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."contrat as co on co.fk_soc = s.rowid";
 			$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."contrat_extrafields as coe on coe.fk_object = co.rowid";
 		}*/
+
+		if ($instanceversion !== '') {
+			$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."contrat as co on co.fk_soc = s.rowid";
+			$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."contrat_extrafields as coe on coe.fk_object = co.rowid";
+		}
 
 		if ($contractpricetotal > 0 || $productid > 0 || $quantityproduct > 0 || $discountproduct != '') {
 			$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."facture_rec as fr on fr.fk_soc = s.rowid and fr.suspended = 0";
@@ -176,6 +238,11 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 			$old = '';
 			while ($i < $num) {
 				$obj = $this->db->fetch_object($result);
+				// Version numbers cannot be compared as SQL strings.
+				if ($instanceversion !== '' && !$this->isInstanceVersionMatchingFilter($obj->instanceversion, $instanceversion)) {
+					$i++;
+					continue;
+				}
 				if ($old != $obj->email) {
 					$cibles[$j] = array(
 						'email' => $obj->email,
