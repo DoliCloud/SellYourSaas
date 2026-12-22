@@ -124,10 +124,12 @@ class mailing_mailinglist_contrat_sellyoursaas extends MailingTargets
 		$s .= '<input value="'.GETPOST('quantityproduct', 'int').'" name="quantityproduct" class="width100 right marginrightonly" title="'.$langs->trans("Quantity").'" placeholder="'.$langs->trans("Quantity").'">';
 		$s .= '<input value="'.GETPOST('discountproduct', 'int').'" name="discountproduct" class="width100 right marginrightonly" title="'.$langs->trans("Discount").'" placeholder="'.$langs->trans("Discount").'">';
 
-		$s .= '<br>';
-		$s .= img_picto($langs->trans("InstanceVersion"), 'contract', 'class="pictofixedwidth"');
-		$s .= '<label for="contract_sellyoursaas_instanceversion">'.$langs->trans("InstanceVersion").' &lt;=</label> ';
-		$s .= '<input type="text" id="contract_sellyoursaas_instanceversion" name="contract_sellyoursaas_instanceversion" class="flat maxwidth300" value="'.dolPrintHTMLForAttribute(GETPOST('contract_sellyoursaas_instanceversion', 'alpha')).'" placeholder="MAIN_VERSION_LAST_UPGRADE=x.y.z">';
+		if (getDolGlobalString('SELLYOURSAAS_ALLOW_DOLIBARR_SPECIFIC')) {
+			$s .= '<br>';
+			$s .= img_picto($langs->trans("InstanceVersion"), 'contract', 'class="pictofixedwidth"');
+			$s .= '<label for="contract_sellyoursaas_instanceversion">'.$langs->trans("InstanceVersion").' &lt;=</label> ';
+			$s .= '<input type="text" id="contract_sellyoursaas_instanceversion" name="contract_sellyoursaas_instanceversion" class="flat maxwidth300" value="'.dolPrintHTMLForAttribute(GETPOST('contract_sellyoursaas_instanceversion', 'alpha')).'" placeholder="MAIN_VERSION_LAST_UPGRADE=x.y.z">';
+		}
 		return $s;
 	}
 
