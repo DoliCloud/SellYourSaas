@@ -614,7 +614,7 @@ ArchiveInstanceDesc=Directory where instance will be archived when it is destroy
 ArchiveTestInstanceDesc=WARNING: Check that the feature is enabled by having the entry archivetestinstance=1 in the sellyoursaas.conf file
 ToCreateDBUserManualy=To create a read-only db user manually, enter its login here and run<br>GRANT SELECT ON database_name.* to 'read-only_user_name'@'%%' IDENTIFIED BY 'password'; FLUSH PRIVILEGES;<br>Don't forget to also set the password field.
 ToUpdateDBPassword=To update the password of a db user, you can modify it here and run in SQL:<br>SET PASSWORD FOR 'dbu...'@'%%' = PASSWORD('newpassword'); SET PASSWORD FOR 'dbu...'@'localhost' = PASSWORD('newpassword'); FLUSH PRIVILEGES;<br>Then update the config file of the application to use the new password.
-ToUpdateSSHPassword=To update the SSH password of a user, you can modify it here and run as root:<br>passwd dbu...<br>Then update the config file of the application to use the new password.
+ToUpdateSSHPassword=To update the SSH password of a user, you can modify it here and run as root:<br>passwd dbu...
 LatestBackupMessage=Latest backup message
 SELLYOURSAAS_ACCEPT_DISCOUNTCODE=Accept discount code when entering payment mode
 SELLYOURSAAS_ENABLE_OPTINMESSAGES=Add an Opt-In checkbox "Accept commercial offers" (on registration and customer dashboard)
