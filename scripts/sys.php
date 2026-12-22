@@ -262,6 +262,19 @@ function getToolDefinitions()
 				array('name' => 'askvault', 'type' => 'kv', 'values' => array('1' => 'use vault-encrypted passwords (--ask-vault-pass)'), 'help' => $askvaulthelp),
 			),
 		),
+		'desktop_admin_osusers.php' => array(
+			'summary' => 'Change the password of an osu* instance user',
+			'desc' => "Change the password of the osu* unix account of an instance on the deployment server that hosts it (playbook change_osu_password.yml), then update the extrafield password_os of the contract on the master (playbook update_osu_password_master.yml and script master_change_osu_password.php), so both stays synchronized.\nA check is done first on the master: the script stops before changing anything if the contract is not found or if its hostname_os does not match the target server.",
+			'usage' => 'hostfile targethost update osulogin [userpassword="newpassword"]',
+			'notes' => array('The target must be the hostname of the deployment server that hosts the instance (not a group).', 'If userpassword is not provided, a random password is generated and shown.', 'A password given here is visible in your shell history: prefer to omit it to get a generated password.'),
+			'params' => array(
+				array('name' => 'hostfile', 'type' => 'hostfile', 'required' => 1, 'help' => $hostfilehelp),
+				array('name' => 'target', 'type' => 'target', 'required' => 1, 'groups' => array('deployment'), 'help' => "Hostname of the deployment server that hosts the instance (not a group, only one server)."),
+				array('name' => 'action', 'type' => 'choice', 'required' => 1, 'default' => 'update', 'values' => array('update' => 'change the password'), 'help' => 'Action on the osu* account.'),
+				array('name' => 'login', 'type' => 'text', 'required' => 1, 'help' => 'Unix login of the instance (osuxxx).'),
+				array('name' => 'userpassword', 'type' => 'kv', 'help' => 'Optional new password. If empty, a random password is generated and shown by the script.'),
+			),
+		),
 		'desktop_switchipv6.sh' => array(
 			'summary' => 'Enable/disable IPv6 on the desktop',
 			'desc' => "Local tool (no Ansible): enable or disable IPv6 on your desktop with sysctl, then show the network interfaces. Needs root.",
