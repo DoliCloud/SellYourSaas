@@ -32,6 +32,8 @@ if (empty($conf) || ! is_object($conf)) {
 	exit(1);
 }
 
+include_once DOL_DOCUMENT_ROOT.'/core/lib/security2.lib.php';
+
 ?>
 <!-- BEGIN PHP TEMPLATE instances.tpl.php -->
 <?php
@@ -828,55 +830,55 @@ if (count($listofcontractid) == 0) {				// If all contracts were removed
 					print '</div></div>';	// end tr, end table
 					print '<hr>';
 				} else {
-				print '<div class="tagtable centpercent divcustomdomain"><div class="tagtr">';
+					print '<div class="tagtable centpercent divcustomdomain"><div class="tagtr">';
 
-				print '<form method="POST" id="formwebsiteoption" action="'.$_SERVER["PHP_SELF"].'">'."\n";
-				print '<input type="hidden" name="token" value="'.newToken().'">';
-				print '<input type="hidden" name="action" value="deploycustomurl">';
-				print '<input type="hidden" name="contractid" value="'.$contract->id.'">';
-				print '<input type="hidden" name="mode" value="'.$mode.'">';
-				print '<input type="hidden" name="keylineoption" value="'.$keyline.'">';
-				print '<input type="hidden" name="page_y" value="">';
+					print '<form method="POST" id="formwebsiteoption" action="'.$_SERVER["PHP_SELF"].'">'."\n";
+					print '<input type="hidden" name="token" value="'.newToken().'">';
+					print '<input type="hidden" name="action" value="deploycustomurl">';
+					print '<input type="hidden" name="contractid" value="'.$contract->id.'">';
+					print '<input type="hidden" name="mode" value="'.$mode.'">';
+					print '<input type="hidden" name="keylineoption" value="'.$keyline.'">';
+					print '<input type="hidden" name="page_y" value="">';
 
-				print '<div class="tagtd valignmiddle paddingleft paddingright">';
-				print '<div class="titleoption">'; // title line
-				print '<div class="inline-block">';
-				print '<img class="photo photowithmargin" border="0" height="'.$maxHeight.'" src="'.DOL_URL_ROOT.'/theme/common/octicons/build/svg/milestone.svg" title="'.dol_escape_htmltag($alt).'">';
-				print '</div>';
-				print '<div class="inline-block paddingleft marginleftonly paddingright marginrightonly bold">'.$langs->trans("OptionYourCustomDomainName").'</div>';
-				print '</div>';	// end title line
+					print '<div class="tagtd valignmiddle paddingleft paddingright">';
+					print '<div class="titleoption">'; // title line
+					print '<div class="inline-block">';
+					print '<img class="photo photowithmargin" border="0" height="'.$maxHeight.'" src="'.DOL_URL_ROOT.'/theme/common/octicons/build/svg/milestone.svg" title="'.dol_escape_htmltag($alt).'">';
+					print '</div>';
+					print '<div class="inline-block paddingleft marginleftonly paddingright marginrightonly bold">'.$langs->trans("OptionYourCustomDomainName").'</div>';
+					print '</div>';	// end title line
 
-				print '<span class="small">';
-				print $langs->trans("OptionYourCustomDomainNameDesc", $contract->ref_customer).'</span><br>';
-				print '<span class="opacitymedium small hideonsmartphone">'.$langs->trans("OptionYourCustomDomainNamePrerequisites").'<br></span>';
+					print '<span class="small">';
+					print $langs->trans("OptionYourCustomDomainNameDesc", $contract->ref_customer).'</span><br>';
+					print '<span class="opacitymedium small hideonsmartphone">'.$langs->trans("OptionYourCustomDomainNamePrerequisites").'<br></span>';
 
-				print '<div class="installcertif margintop hidden" id="customurlparam_'.$id.'">';
-				print '<br>';
-				print $langs->trans("Step", 1).' : '.$langs->trans("OptionYourCustomDomainNameStep2", $contract->ref_customer).'<br>';
-				print '<br>';
-				print $langs->trans("Step", 2).' : '.$langs->trans("OptionYourCustomDomainNameStep1", $langs->transnoentitiesnoconv("Enable")).'<br>';
-				print '<input type="text" name="domainname" value="" placeholder="myerp.mycompany.com">';
-				print '<input type="submit" class="btn btn-primary wordbreak reposition" id="activateoptioncustomurl" name="activateoption" value="'.$langs->trans("Enable").'">';
-				print '<br>';
-				print '</div>';
-				print '</div>';
+					print '<div class="installcertif margintop hidden" id="customurlparam_'.$id.'">';
+					print '<br>';
+					print $langs->trans("Step", 1).' : '.$langs->trans("OptionYourCustomDomainNameStep2", $contract->ref_customer).'<br>';
+					print '<br>';
+					print $langs->trans("Step", 2).' : '.$langs->trans("OptionYourCustomDomainNameStep1", $langs->transnoentitiesnoconv("Enable")).'<br>';
+					print '<input type="text" name="domainname" value="" placeholder="myerp.mycompany.com">';
+					print '<input type="submit" class="btn btn-primary wordbreak reposition" id="activateoptioncustomurl" name="activateoption" value="'.$langs->trans("Enable").'">';
+					print '<br>';
+					print '</div>';
+					print '</div>';
 
-				print '<div class="tagtd center minwidth100 width100">';
-				$tmpproduct = new Product($db);
-				$tmpproduct->fetch(getDolGlobalInt("SELLYOURSAAS_PRODUCT_ID_FOR_CUSTOM_URL"));
-				$priceoption = $tmpproduct->price;
-				$nbmonth = 1;
-				// TODO Use same frequency than into the template invoice ?
-				print '<span class="font-green-sharp">'.($priceoption * $nbmonth).' '.$conf->currency.' / '.$langs->trans("month").'</span><br>';
-				//print '<span class="opacitymedium warning" style="color:orange">'.$langs->trans("NotYetAvailable").'</span><br>';
-				print '<input type="button" class="btn btn-primary wordbreak chooseoptioncustomurl" id="chooseoptioncustomurl_'.$id.'" name="chooseoption" value="'.$langs->trans("Install").'">';
-				print '</div>';
+					print '<div class="tagtd center minwidth100 width100">';
+					$tmpproduct = new Product($db);
+					$tmpproduct->fetch(getDolGlobalInt("SELLYOURSAAS_PRODUCT_ID_FOR_CUSTOM_URL"));
+					$priceoption = $tmpproduct->price;
+					$nbmonth = 1;
+					// TODO Use same frequency than into the template invoice ?
+					print '<span class="font-green-sharp">'.($priceoption * $nbmonth).' '.$conf->currency.' / '.$langs->trans("month").'</span><br>';
+					//print '<span class="opacitymedium warning" style="color:orange">'.$langs->trans("NotYetAvailable").'</span><br>';
+					print '<input type="button" class="btn btn-primary wordbreak chooseoptioncustomurl" id="chooseoptioncustomurl_'.$id.'" name="chooseoption" value="'.$langs->trans("Install").'">';
+					print '</div>';
 
-				print '</form>';
+					print '</form>';
 
-				print '</div></div>';	// end tr, end table
+					print '</div></div>';	// end tr, end table
 
-				print '<hr>';
+					print '<hr>';
 				}
 			}
 
@@ -1393,8 +1395,9 @@ if (count($listofcontractid) == 0) {				// If all contracts were removed
     				                    <label class="col-md-2 control-label">'.$langs->trans("Password").'</label>
     				                    <div class="col-md-4">
 											<div class="widthcentpercentminusx inline-block nowraponall">
-	   				                      <input type="text" id="password_os_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_os'].'">
+	   				                      <input type="password" id="password_os_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_os'].'">
 										'.showValueWithClipboardCPButton($contract->array_options['options_password_os'], 0, 'none').'
+										'.(function_exists('showEyeForField') ? showEyeForField('eyepassword_os_'.$contract->id, 'password_os_'.$contract->id) : '').'
 											</div>
     				                    </div>
     				                  </div>
@@ -1476,8 +1479,9 @@ if (count($listofcontractid) == 0) {				// If all contracts were removed
     				                    <label class="col-md-3 control-label">'.$langs->trans("Password").'</label>
     				                    <div class="col-md-3">
 											<div class="widthcentpercentminusx inline-block nowraponall">
-    				                      <input type="text" id="other_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_db'].'">
+    				                      <input type="password" id="other_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_db'].'">
 										'.showValueWithClipboardCPButton($contract->array_options['options_password_db'], 0, 'none').'
+										'.(function_exists('showEyeForField') ? showEyeForField('eyeother_db_'.$contract->id, 'other_db_'.$contract->id) : '').'
 											</div>
     				                    </div>
     				                  </div>';
@@ -1495,8 +1499,9 @@ if (count($listofcontractid) == 0) {				// If all contracts were removed
 	    				                    <label class="col-md-3 control-label">'.$langs->trans("PasswordReadOnly").'</label>
 	    				                    <div class="col-md-3">
 												<div class="widthcentpercentminusx inline-block nowraponall">
-	    				                      <input type="text" id="other_ro_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_ro_db'].'">
+	    				                      <input type="password" id="other_ro_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_ro_db'].'">
 										'.showValueWithClipboardCPButton($contract->array_options['options_password_ro_db'], 0, 'none').'
+										'.(function_exists('showEyeForField') ? showEyeForField('eyeother_ro_db_'.$contract->id, 'other_ro_db_'.$contract->id) : '').'
 												</div>
 	    				                    </div>
 	    				                  </div>';

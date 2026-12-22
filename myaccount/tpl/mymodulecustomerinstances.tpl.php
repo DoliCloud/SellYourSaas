@@ -31,6 +31,8 @@ if (empty($conf) || ! is_object($conf)) {
 	exit(1);
 }
 
+include_once DOL_DOCUMENT_ROOT.'/core/lib/security2.lib.php';
+
 ?>
 <!-- BEGIN PHP TEMPLATE mymodulecustomerinstances.tpl.php -->
 <?php
@@ -699,7 +701,8 @@ if (count($listofcontractidmodulesupplier) == 0) {
 									</div>
 									<label class="col-md-3 control-label">'.$langs->trans("Password").'</label>
 									<div class="col-md-3">
-									  <input type="text" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_os'].'">
+									  <input type="password" id="password_os_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_os'].'">
+									  '.(function_exists('showEyeForField') ? showEyeForField('eyepassword_os_'.$contract->id, 'password_os_'.$contract->id) : '').'
 									</div>
 								  </div>
 								</div>
@@ -765,7 +768,8 @@ if (count($listofcontractidmodulesupplier) == 0) {
 									</div>
 									<label class="col-md-3 control-label">'.$langs->trans("Password").'</label>
 									<div class="col-md-3">
-									  <input type="text" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_db'].'">
+									  <input type="password" id="other_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_db'].'">
+									  '.(function_exists('showEyeForField') ? showEyeForField('eyeother_db_'.$contract->id, 'other_db_'.$contract->id) : '').'
 									</div>
 									  </div>';
 
@@ -778,7 +782,8 @@ if (count($listofcontractidmodulesupplier) == 0) {
 											</div>
 											<label class="col-md-3 control-label">'.$langs->trans("PasswordReadOnly").'</label>
 											<div class="col-md-3">
-											  <input type="text" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_ro_db'].'">
+											  <input type="password" id="other_ro_db_'.$contract->id.'" disabled="disabled" class="form-control input-medium" value="'.$contract->array_options['options_password_ro_db'].'">
+											  '.(function_exists('showEyeForField') ? showEyeForField('eyeother_ro_db_'.$contract->id, 'other_ro_db_'.$contract->id) : '').'
 											</div>
 										  </div>';
 			}
