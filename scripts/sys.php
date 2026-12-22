@@ -264,15 +264,14 @@ function getToolDefinitions()
 		),
 		'desktop_admin_osusers.php' => array(
 			'summary' => 'Change the password of an osu* instance user',
-			'desc' => "Change the password of the osu* unix account of an instance on the deployment server that hosts it (playbook change_osu_password.yml), then update the extrafield password_os of the contract on the master (playbook update_osu_password_master.yml and script master_change_osu_password.php), so both stays synchronized.\nA check is done first on the master: the script stops before changing anything if the contract is not found or if its hostname_os does not match the target server.",
-			'usage' => 'hostfile targethost update osulogin [userpassword="newpassword"]',
-			'notes' => array('The target must be the hostname of the deployment server that hosts the instance (not a group).', 'If userpassword is not provided, a random password is generated and shown.', 'A password given here is visible in your shell history: prefer to omit it to get a generated password.'),
+			'desc' => "Change the password of the osu* unix account of an instance, from the instance name.\nThe contract of the instance is read on the master (playbook update_osu_password_master.yml and script master_change_osu_password.php) to get the osu* login (username_os) and the server that hosts the instance (hostname_os).\nThen the unix password is changed on that server (playbook change_osu_password.yml) and the extrafield password_os of the contract is updated on the master, so both stays synchronized.",
+			'usage' => 'hostfile instance update userpassword="newpassword"',
+			'notes' => array('The instance is the full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com). The server and the osu* login are deducted from the contract on the master.', 'The parameter userpassword is mandatory. A password given here is visible in your shell history.'),
 			'params' => array(
 				array('name' => 'hostfile', 'type' => 'hostfile', 'required' => 1, 'help' => $hostfilehelp),
-				array('name' => 'target', 'type' => 'target', 'required' => 1, 'groups' => array('deployment'), 'help' => "Hostname of the deployment server that hosts the instance (not a group, only one server)."),
+				array('name' => 'instance', 'type' => 'text', 'required' => 1, 'help' => 'Full name of the instance (ref_customer of the contract), e.g. myinstance.with1.example.com. The osu* login and the server are deducted from the contract on the master.'),
 				array('name' => 'action', 'type' => 'choice', 'required' => 1, 'default' => 'update', 'values' => array('update' => 'change the password'), 'help' => 'Action on the osu* account.'),
-				array('name' => 'login', 'type' => 'text', 'required' => 1, 'help' => 'Unix login of the instance (osuxxx).'),
-				array('name' => 'userpassword', 'type' => 'kv', 'help' => 'Optional new password. If empty, a random password is generated and shown by the script.'),
+				array('name' => 'userpassword', 'type' => 'kv', 'required' => 1, 'help' => 'New password (mandatory).'),
 			),
 		),
 		'desktop_switchipv6.sh' => array(

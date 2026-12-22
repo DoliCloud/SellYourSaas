@@ -19,9 +19,11 @@
 /**
  *	\file       sellyoursaas/scripts/desktop_admin_osusers.php
  *	\ingroup    sellyoursaas
- *	\brief      Script to run from a remote computer to change the password of an osu* user
- *	            of a SellYourSaas instance: the unix password on the deployment server that
- *	            hosts the instance, and the extrafield password_os of the contract on the master.
+ *	\brief      Script to run from a remote computer to change the password of the osu* user
+ *	            of a SellYourSaas instance, from the instance name: the contract is read on the
+ *	            master to get the osu* login (username_os) and the server hosting the instance
+ *	            (hostname_os), then the unix password is changed on that server and the extrafield
+ *	            password_os of the contract is updated on the master.
  */
 
 if (!defined('NOSESSION')) {
@@ -51,22 +53,21 @@ $error=0;
 
 $date = new DateTime();
 print "***** ".$script_file." (".$version.") - ".$date->format('Ymd-H:i:s')." *****\n";
-if (! isset($argv[4])) {	// Check parameters
-	print 'Change the password of an osu* user of a SellYourSaas instance.'."\n";
+if (! isset($argv[3])) {	// Check parameters
+	print 'Change the password of the osu* user of a SellYourSaas instance, from the instance name.'."\n";
 	print 'This script must be ran remotely from an allowed desktop and a user that already has a root access on servers.'."\n";
-	print 'It changes the unix password on the deployment server that hosts the instance, then the'."\n";
-	print 'extrafield password_os of the contract on the master, so both stays synchronized.'."\n";
+	print 'The contract of the instance is read on the master to get the osu* login (username_os) and the'."\n";
+	print 'server that hosts the instance (hostname_os). Then the unix password is changed on that server'."\n";
+	print 'and the extrafield password_os of the contract is updated on the master, so both stays synchronized.'."\n";
 	print "\n";
-	print "Usage:\n".$script_file." hostfile targethost update osulogin [userpassword=\"newpassword\"]\n";
+	print "Usage:\n".$script_file." hostfile instance update userpassword=\"newpassword\"\n";
 	print "\n";
 	print "  hostfile      is the ansible inventory file prefix (myhosts will use file scripts/ansible/hosts-myhosts)\n";
-	print "  targethost    is the hostname of the deployment server that hosts the instance (not a group)\n";
-	print "  osulogin      is the unix login of the instance (osuxxx)\n";
-	print "  userpassword  is optional. If not provided, a random password is generated and shown.\n";
+	print "  instance      is the full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com)\n";
+	print "  userpassword  is the new password (mandatory)\n";
 	print "\n";
 	print "Example:\n";
-	print "  ".$script_file.' myhosts with1.mysellyoursaasdomain.com update osuabc'."\n";
-	print "  ".$script_file.' myhosts with1.mysellyoursaasdomain.com update osuabc userpassword="MyNewPassword"'."\n";
+	print "  ".$script_file.' myhosts myinstance.with1.example.com update userpassword="MyNewPassword"'."\n";
 	exit(-1);
 }
 print '--- start'."\n";
@@ -78,13 +79,12 @@ print '--- start'."\n";
  */
 
 $hostfile = isset($argv[1]) ? $argv[1] : '';
-$target = isset($argv[2]) ? $argv[2] : '';
+$instance = isset($argv[2]) ? $argv[2] : '';
 $action = isset($argv[3]) ? $argv[3] : '';
-$login = isset($argv[4]) ? $argv[4] : '';
 
-// optional params
+// named params (key=value)
 $userpassword = '';
-for ($i = 5; $i <= 6; $i++) {
+for ($i = 4; $i <= 5; $i++) {
 	$moreparam = empty($argv[$i]) ? '' : $argv[$i];
 	if ($moreparam) {
 		$arrayparam = explode('=', $moreparam, 2);
@@ -105,27 +105,15 @@ if (! preg_match('/^[a-zA-Z0-9_-]+$/', $hostfile)) {
 	echo "Error: Bad parameter hostfile '".$hostfile."'.\n";
 	exit(-1);
 }
-if (! preg_match('/^[a-zA-Z0-9.*-]+$/', $target)) {
-	echo "Error: Bad parameter target '".$target."' (must be the hostname of a deployment server, not a group).\n";
+if (! preg_match('/^[a-zA-Z0-9._-]+$/', $instance)) {
+	echo "Error: Bad parameter instance '".$instance."' (must be the full name of the instance, e.g. myinstance.with1.example.com).\n";
 	exit(-1);
 }
-if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $login)) {
-	echo "Error: Bad parameter osulogin '".$login."' (must be an osu* account).\n";
-	exit(-1);
-}
-
-// If no password provided, generate one
-$passwordgenerated = 0;
 if (empty($userpassword)) {
-	$userpassword = generateRandomPassword(20);
-	$passwordgenerated = 1;
-	print "No password provided. A random password was generated:\n";
-	print "New password for ".$login." : ".$userpassword."\n";
-	print "(Note it now: it will not be shown again until the end.)\n";
-} else {
-	print "Warning: the password given on the command line is visible into your shell history.\n";
-	print "Prefer to omit userpassword to get a generated password.\n";
+	echo "Error: The parameter userpassword=\"newpassword\" is mandatory.\n";
+	exit(-1);
 }
+print "Warning: the password given on the command line is visible into your shell history.\n";
 
 // Pass the secret to ansible with a temporary vars file (mode 600) instead of the command line,
 // so the password is not visible into the shell history nor into the process list
@@ -143,44 +131,63 @@ echo "Go into directory $path./ansible\n";
 
 chdir($path.'/ansible');
 
-// Step 1: check on the master that the contract exists and is hosted on the target server
-print "\n----- Step 1/3: Check on master the contract of ".$login." (expected host ".$target.") -----\n";
+// Step 1: read on the master the contract of the instance, to get the osu* login and the server
+print "\n----- Step 1/3: Read on master the contract of instance ".$instance." -----\n";
 $command = "ansible-playbook -K update_osu_password_master.yml -i hosts-".$hostfile;
-$command .= " -e 'target=master osu_user=".$login." mode=check expected_hostname=".$target."'";
+$command .= " -e 'target=master instance=".$instance." mode=check'";
 $command .= " -e '@".$secretvarsfile."'";
-$ret = runPlaybook($command);
+$output = array();
+$ret = runPlaybook($command, $output);
 if ($ret != 0) {
 	print "Error: Check on master failed. Nothing was modified.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
-// Step 2: change the unix password on the deployment server
-print "\n----- Step 2/3: Change the unix password of ".$login." on ".$target." -----\n";
+// Extract the osu* login and the server from the output of the master script
+$usernameos = '';
+$hostnameos = '';
+foreach ($output as $line) {
+	if (preg_match('/USERNAME_OS=([a-zA-Z0-9_-]+)/', $line, $reg)) {
+		$usernameos = $reg[1];
+	}
+	if (preg_match('/HOSTNAME_OS=([a-zA-Z0-9.-]+)/', $line, $reg)) {
+		$hostnameos = $reg[1];
+	}
+}
+if (empty($usernameos) || empty($hostnameos)) {
+	print "Error: Could not get the osu* login and the server from the master output. Nothing was modified.\n";
+	cleanupAndExit($secretvarsfile, $currentdir, 1);
+}
+if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $usernameos) || ! preg_match('/^[a-zA-Z0-9.-]+$/', $hostnameos)) {
+	print "Error: Bad values got from master (username_os='".$usernameos."', hostname_os='".$hostnameos."'). Nothing was modified.\n";
+	cleanupAndExit($secretvarsfile, $currentdir, 1);
+}
+print "Instance ".$instance." uses osu* login ".$usernameos." on server ".$hostnameos.".\n";
+
+// Step 2: change the unix password on the server that hosts the instance
+print "\n----- Step 2/3: Change the unix password of ".$usernameos." on ".$hostnameos." -----\n";
 $command = "ansible-playbook -K change_osu_password.yml -i hosts-".$hostfile;
-$command .= " -e 'target=".$target." osu_user=".$login."'";
+$command .= " -e 'target=".$hostnameos." osu_user=".$usernameos."'";
 $command .= " -e '@".$secretvarsfile."'";
-$ret = runPlaybook($command);
+$ret = runPlaybook($command, $output);
 if ($ret != 0) {
-	print "Error: Failed to change the unix password on ".$target.". The contract on master was not modified.\n";
+	print "Error: Failed to change the unix password on ".$hostnameos.". The contract on master was not modified.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
 // Step 3: update the extrafield password_os of the contract on the master
 print "\n----- Step 3/3: Update the extrafield password_os of the contract on master -----\n";
 $command = "ansible-playbook -K update_osu_password_master.yml -i hosts-".$hostfile;
-$command .= " -e 'target=master osu_user=".$login." mode=confirm expected_hostname=".$target."'";
+$command .= " -e 'target=master instance=".$instance." mode=confirm'";
 $command .= " -e '@".$secretvarsfile."'";
-$ret = runPlaybook($command);
+$ret = runPlaybook($command, $output);
 if ($ret != 0) {
-	print "\nError: The unix password WAS changed on ".$target." but the extrafield password_os of the contract WAS NOT updated.\n";
-	print "To fix, update manually the extrafield 'Password OS' of the contract of ".$login." with the new password".($passwordgenerated ? ' ('.$userpassword.')' : '').", or rerun this script.\n";
+	print "\nError: The unix password WAS changed on ".$hostnameos." but the extrafield password_os of the contract WAS NOT updated.\n";
+	print "To fix, update manually the extrafield 'Password OS' of the contract of ".$instance." with the new password, or rerun this script.\n";
 	cleanupAndExit($secretvarsfile, $currentdir, 1);
 }
 
-print "\nSuccess: the unix password of ".$login." on ".$target." and the extrafield password_os of its contract are now synchronized.\n";
-if ($passwordgenerated) {
-	print "Reminder: the new password is ".$userpassword."\n";
-}
+print "\nSuccess: the unix password of ".$usernameos." on ".$hostnameos." and the extrafield password_os of the contract of ".$instance." are now synchronized.\n";
 print "Finished.\n";
 cleanupAndExit($secretvarsfile, $currentdir, 0);
 
@@ -189,16 +196,17 @@ cleanupAndExit($secretvarsfile, $currentdir, 0);
 /**
  * Run an ansible-playbook command, printing the command and its output.
  *
- * @param	string	$command	Command to run
- * @return	integer				Return code of the command
+ * @param	string				$command	Command to run
+ * @param	array<int,string>	$output		Returned output lines of the command
+ *	@return		integer						Return code of the command
  */
-function runPlaybook($command)
+function runPlaybook($command, &$output)
 {
 	print $command."\n";
-	$resarray = array();
+	$output = array();
 	$ret = 0;
-	exec($command, $resarray, $ret);
-	foreach ($resarray as $line) {
+	exec($command, $output, $ret);
+	foreach ($output as $line) {
 		print $line."\n";
 	}
 	return $ret;
@@ -210,28 +218,11 @@ function runPlaybook($command)
  * @param	string	$secretvarsfile	Path of the temporary vars file to remove
  * @param	string	$currentdir		Directory to go back to
  * @param	integer	$exitcode		Exit code
- * @return	void
+ *	@return		void
  */
 function cleanupAndExit($secretvarsfile, $currentdir, $exitcode)
 {
 	@unlink($secretvarsfile);
 	chdir($currentdir);
 	exit($exitcode);
-}
-
-/**
- * Generate a random password.
- *
- * @param	integer	$length		Length of password
- * @return	string				Random password
- */
-function generateRandomPassword($length)
-{
-	$chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!%-_=+:,@';
-	$password = '';
-	$max = strlen($chars) - 1;
-	for ($i = 0; $i < $length; $i++) {
-		$password .= $chars[random_int(0, $max)];
-	}
-	return $password;
 }

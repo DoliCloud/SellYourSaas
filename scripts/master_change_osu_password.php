@@ -16,7 +16,9 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  * or see http://www.gnu.org/
  *
- * Check or update the extrafield password_os of the contract of an osu* instance.
+ * Check or update the extrafield password_os of the contract of an instance,
+ * from the instance name (ref_customer). The osu* login (username_os) and the
+ * server hosting the instance (hostname_os) are read from the contract.
  * This script is ran on the master server, launched by the ansible playbook
  * update_osu_password_master.yml itself launched by desktop_admin_osusers.php
  */
@@ -24,7 +26,7 @@
 /**
  *	\file       sellyoursaas/scripts/master_change_osu_password.php
  *	\ingroup    sellyoursaas
- *	\brief      Script to check or update the password_os extrafield of the contract of an osu* instance
+ *	\brief      Script to check or update the password_os extrafield of the contract of an instance
  */
 
 if (!defined('NOREQUIREDB')) {
@@ -51,9 +53,8 @@ if (substr($sapi_type, 0, 3) == 'cgi') {
 $version='1.0';
 $error=0;
 
-$osulogin=isset($argv[1]) ? $argv[1] : '';
+$instance=isset($argv[1]) ? $argv[1] : '';
 $mode=isset($argv[2]) ? $argv[2] : '';
-$expectedhostname=isset($argv[3]) ? $argv[3] : '';
 
 // Include Dolibarr environment
 @set_time_limit(0);							// No timeout for this script
@@ -189,18 +190,18 @@ if (empty($db)) {
 	$db=$dbmaster;
 }
 
-if (empty($osulogin) || empty($mode) || ! in_array($mode, array('check', 'confirm'))) {
-	print "Check or update the extrafield password_os of the contract of an osu* instance.\n";
-	print "Usage: $script_file osu_login (check|confirm) [expected_hostname]\n";
+if (empty($instance) || empty($mode) || ! in_array($mode, array('check', 'confirm'))) {
+	print "Check or update the extrafield password_os of the contract of an instance.\n";
+	print "Usage: $script_file instance (check|confirm)\n";
 	print "\n";
-	print "  osu_login          Unix login of the instance (osuxxx)\n";
-	print "  check              Only check that the contract exists and print its hostname_os\n";
-	print "  confirm            Update the extrafield password_os with the new password read from stdin\n";
-	print "  expected_hostname  Optional. If provided, the script fails if the hostname_os of the contract\n";
-	print "                     is different (security check before changing anything)\n";
+	print "  instance   Full name of the instance (ref_customer of the contract, e.g. myinstance.with1.example.com).\n";
+	print "             The osu* login (username_os) and the server (hostname_os) are read from the contract.\n";
+	print "  check      Only check that the contract exists and print its username_os and hostname_os\n";
+	print "             (lines USERNAME_OS=... and HOSTNAME_OS=... are output for the caller to parse).\n";
+	print "  confirm    Update the extrafield password_os with the new password read from stdin\n";
 	print "\n";
-	print "Example: $script_file osuabc check with1.mydomain.com\n";
-	print "Example: echo 'newpassword' | $script_file osuabc confirm with1.mydomain.com\n";
+	print "Example: $script_file myinstance.with1.example.com check\n";
+	print "Example: echo 'newpassword' | $script_file myinstance.with1.example.com confirm\n";
 	print "\n";
 	print "Return code: 0 if success, <>0 if error\n";
 	print "\n";
@@ -212,17 +213,17 @@ if (0 == posix_getuid() && !getDolGlobalString('SELLYOURSAAS_SCRIPT_BYPASS_ROOT_
 	exit(-1);
 }
 
-if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $osulogin)) {
-	print "Error: Bad osu login '".$osulogin."'. It must be an osu* account.\n";
+if (! preg_match('/^[a-zA-Z0-9._-]+$/', $instance)) {
+	print "Error: Bad instance name '".$instance."'.\n";
 	exit(-1);
 }
 
-// Search the contract that has this username_os extrafield
-$sqlsearchcontract = "SELECT ce.fk_object, ce.hostname_os, c.ref_customer";
-$sqlsearchcontract .= " FROM ".$dbmaster->prefix()."contrat_extrafields as ce";
-$sqlsearchcontract .= ", ".$dbmaster->prefix()."contrat as c";
+// Search the contract with this ref_customer (instance name)
+$sqlsearchcontract = "SELECT c.rowid, c.ref_customer, ce.username_os, ce.hostname_os";
+$sqlsearchcontract .= " FROM ".$dbmaster->prefix()."contrat as c";
+$sqlsearchcontract .= ", ".$dbmaster->prefix()."contrat_extrafields as ce";
 $sqlsearchcontract .= " WHERE ce.fk_object = c.rowid";
-$sqlsearchcontract .= " AND ce.username_os = '".$dbmaster->escape($osulogin)."'";
+$sqlsearchcontract .= " AND c.ref_customer = '".$dbmaster->escape($instance)."'";
 
 $resqlsearchcontract = $dbmaster->query($sqlsearchcontract);
 if (! $resqlsearchcontract) {
@@ -231,25 +232,32 @@ if (! $resqlsearchcontract) {
 }
 $numcontract = $dbmaster->num_rows($resqlsearchcontract);
 if ($numcontract == 0) {
-	print "Error: No contract found with username_os='".$osulogin."'. Are you on the correct SellYourSaas master server ?\n";
+	print "Error: No contract found with ref_customer='".$instance."'. Are you on the correct SellYourSaas master server ?\n";
 	exit(-3);
 }
 if ($numcontract > 1) {
-	print "Error: Several contracts found with username_os='".$osulogin."'. Nothing done.\n";
+	print "Error: Several contracts found with ref_customer='".$instance."'. Nothing done.\n";
 	exit(-4);
 }
 $objcontract = $dbmaster->fetch_object($resqlsearchcontract);
-$contractid = (int) $objcontract->fk_object;
-$hostnameos = $objcontract->hostname_os;
+$contractid = (int) $objcontract->rowid;
 $refcustomer = $objcontract->ref_customer;
+$usernameos = $objcontract->username_os;
+$hostnameos = $objcontract->hostname_os;
 
-print "Contract found: ref_customer=".$refcustomer." (rowid=".$contractid."), hostname_os=".$hostnameos."\n";
-
-if (! empty($expectedhostname) && $expectedhostname != $hostnameos) {
-	print "Error: The contract of ".$osulogin." is hosted on '".$hostnameos."' but the target server given is '".$expectedhostname."'.\n";
-	print "Nothing was modified. Rerun with the correct target server.\n";
+if (empty($usernameos) || empty($hostnameos)) {
+	print "Error: The contract ".$refcustomer." has no username_os or no hostname_os registered. Nothing done.\n";
 	exit(-5);
 }
+if (! preg_match('/^osu[a-zA-Z0-9_-]+$/', $usernameos)) {
+	print "Error: The username_os '".$usernameos."' of contract ".$refcustomer." is not a valid osu* account. Nothing done.\n";
+	exit(-5);
+}
+
+print "Contract found: ref_customer=".$refcustomer." (rowid=".$contractid."), username_os=".$usernameos.", hostname_os=".$hostnameos."\n";
+// Lines output in a parseable format for the caller (desktop_admin_osusers.php)
+print "USERNAME_OS=".$usernameos."\n";
+print "HOSTNAME_OS=".$hostnameos."\n";
 
 if ($mode == 'check') {
 	print "Check OK.\n";
@@ -277,7 +285,7 @@ if (! $resqlupdatepassword) {
 	exit(-7);
 }
 
-dol_syslog("Password OS changed for osu user ".$osulogin." (contract ".$refcustomer.", rowid=".$contractid.")", LOG_INFO);
+dol_syslog("Password OS changed for instance ".$refcustomer." (osu user ".$usernameos.", contract rowid=".$contractid.")", LOG_INFO);
 print "Extrafield password_os updated on contract ".$refcustomer." (rowid=".$contractid.").\n";
 
 // Check that the new password allows to open a ssh session on the instance server (warning only, no failure)
@@ -285,7 +293,7 @@ if (function_exists('ssh2_connect') && ! empty($hostnameos)) {
 	$serverport = getDolGlobalInt('SELLYOURSAAS_SSH_SERVER_PORT', 22);
 	$connection = @ssh2_connect($hostnameos, $serverport);
 	if ($connection) {
-		$resauth = @ssh2_auth_password($connection, $osulogin, $newpassword);
+		$resauth = @ssh2_auth_password($connection, $usernameos, $newpassword);
 		if ($resauth) {
 			print "SSH check OK: authentication with the new password succeeded on ".$hostnameos.".\n";
 		} else {
