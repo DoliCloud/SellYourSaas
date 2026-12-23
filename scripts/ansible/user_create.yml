@@ -63,7 +63,7 @@
     user:
       name: '{{ login }}'
       shell: /bin/bash
-      comment: "User created or modified from desktop_admin_users.php"
+      comment: "User created or modified from desktop_admin_users.php {{ '%Y%m%d%H%M%S' | strftime(ansible_date_time.epoch) }}"
 
   - name: Set public key of user
     authorized_key:
@@ -193,7 +193,7 @@
     user:
       name: '{{ login }}'
       shell: /bin/bash
-      comment: "User created or modified from desktop_admin_users.php"
+      comment: "User created or modified from desktop_admin_users.php {{ '%Y%m%d%H%M%S' | strftime(ansible_date_time.epoch) }}"
       password: '{{ userpassword }}'
       update_password: always
     when: 
