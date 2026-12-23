@@ -1210,11 +1210,20 @@ pip install awscli --upgrade --user
 
 == Annexes
 
-== TroubleShooting
+=== Metrics to supervise
+
+- Nb of try of failed errors
+- cpu
+- io
+- disk usage
+- ...
+
+
+=== TroubleShooting
 
 See the chapter available in the *Documentation SellYourSaas - Master Server*
 
-== Error when launching dkim daemon: opendkim.service: Can't open PID file /var/run/opendkim/opendkim.pid
+=== Error when launching dkim daemon: opendkim.service: Can't open PID file /var/run/opendkim/opendkim.pid
 
 Open the file */etc/opendkim.conf* and add the line
 
@@ -1223,7 +1232,7 @@ PidFile                 /run/opendkim/opendkim.pid
 The PIDFile is defined in the */lib/systemd/system/opendkim.service* but seems not to be taken into account correctly. You must force it in the /etc/opendkim.conf
 
 
-== Error postfix/cleanup[14215]: warning: connect to Milter service inet:localhost:12345: Connection refused
+=== Error postfix/cleanup[14215]: warning: connect to Milter service inet:localhost:12345: Connection refused
 
 We can see this error in */var/log/syslog.log*.
 
