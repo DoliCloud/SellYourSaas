@@ -213,4 +213,13 @@ else
 	echo
 fi
 
+# Create the status file for supervision, after removing old ones
+export statusfile="/home/admin/backup/backup_mysql_system"
+rm -f ${statusfile}.ok ${statusfile}.ko
+if [ "x$errstring" == "x" ]; then
+	echo "The local backup of system for `hostname` succeed. Date: `date +'%Y-%m-%d %H:%M:%S'`" > ${statusfile}.ok
+else
+	echo "The local backup of system for `hostname` failed. Date: `date +'%Y-%m-%d %H:%M:%S'` - Errors: $errstring" > ${statusfile}.ko
+fi
+
 exit 0

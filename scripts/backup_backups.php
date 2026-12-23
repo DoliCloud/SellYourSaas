@@ -302,7 +302,6 @@ if (empty($DOMAIN)) {
 	exit(-1);
 }
 
-
 /*
  * Main
  */
@@ -610,6 +609,34 @@ if (!empty($instanceserver)) {
 				$i++;
 			}
 		}
+	}
+}
+// Loop on each target server to copy the flag file created by batch_customers.php,
+// so the remote backup dir receives the status of local backups at each execution
+$dolibarr_main_restrict_os_commands = (!empty($dolibarr_main_restrict_os_commands) ? $dolibarr_main_restrict_os_commands.', rsync' : '');
+// Find the flag file created by batch_customers.php (batch_customers.ok or batch_customers.ko)
+$flagfile = '';
+foreach (array('batch_customers.ok', 'batch_customers.ko') as $flagfilename) {
+	if (dol_is_file($backupdir.'/'.$flagfilename)) {
+		$flagfile = $backupdir.'/'.$flagfilename;
+		break;
+	}
+}
+if (empty($flagfile)) {
+	print dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S')." No flag file batch_customers.ok or batch_customers.ko found into ".$backupdir.", rsync of flag file is skipped\n";
+} else {
+	foreach ($SERVERDESTIARRAY as $servername) {
+		print dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S').' Do rsync of flag file '.$flagfile.' to remote '.$USER.'@'.$servername.':'.$DIRDESTI2."...\n";
+		$command = "rsync ".$TESTN." -e 'ssh -p ".$SERVPORTDESTI."' -x ".$OPTIONS." ".$flagfile." ".$USER."@".$servername.":".$DIRDESTI2;
+		print dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S')." ".$command."\n";
+		$resultarray = $utils->executeCLI($command, "", 0, null, 1);
+		if ($resultarray['result'] != 0) {
+			$ret2[$servername] = $ret2[$servername] + 1;
+			print "ERROR Failed to make rsync of flag file to ".$servername." ret=".$ret2[$servername]." \n";
+			print "Command was: ".$command."\n";
+			$errstring .= "\n".dol_print_date(dol_now(), "%Y-%m-%d %H:%M:%S")." Flag file to ".$servername.". ret=".$ret2[$servername].". Command was: ".$command."\n";
+		}
+		sleep(2);
 	}
 }
 //print "\n\n".dol_print_date(dol_now(), "%Y-%m-%d %H:%M:%S")." End with errstring=".$errstring;

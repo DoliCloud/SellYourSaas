@@ -105,6 +105,7 @@ if (! $res) {
  *
  * @var string $dolibarr_main_restrict_os_commands
  */
+include_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 include_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
 include_once DOL_DOCUMENT_ROOT.'/core/class/utils.class.php';
 include_once DOL_DOCUMENT_ROOT.'/core/class/CMailFile.class.php';
@@ -558,6 +559,24 @@ if ($action == 'backup' || $action == 'backupdelete' || $action == 'backupdelete
 			}
 
 			$i++;
+		}
+	}
+
+	// Create the flag file with the global status of local backups, after deleting old ones
+	if ($action == 'backup' || $action == 'backupdelete' || $action == 'backupdeleteexclude' || $action == 'backuprsync' || $action == 'backupdatabase') {
+		$dirflag = getDolGlobalString('DOLICLOUD_BACKUP_PATH');
+		$flagstatus = (empty($error) && count($instancesbackuperror) == 0) ? 'ok' : 'ko';
+		dol_delete_file($dirflag.'/batch_customers.ok');
+		dol_delete_file($dirflag.'/batch_customers.ko');
+		$flagfilecontent = 'Local backups of instances on '.gethostname().' ended with status '.dol_strtoupper($flagstatus).'. Date: '.dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S')."\n";
+		$flagfilecontent .= 'Number of instances successfully saved: '.$nbofok.'. Number of instances in error: '.count($instancesbackuperror)."\n";
+		$handle = fopen($dirflag.'/batch_customers.'.$flagstatus, 'w');
+		if ($handle) {
+			fwrite($handle, $flagfilecontent);
+			fclose($handle);
+			print dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S')." Flag file ".$dirflag."/batch_customers.".$flagstatus." created\n";
+		} else {
+			print dol_print_date(dol_now(), '%Y-%m-%d %H:%M:%S')." Warning: Failed to create flag file ".$dirflag."/batch_customers.".$flagstatus."\n";
 		}
 	}
 }
