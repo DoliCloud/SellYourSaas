@@ -86,8 +86,10 @@ require_once DOL_DOCUMENT_ROOT.'/societe/class/societeaccount.class.php';
 
 $mode = GETPOST('mode', 'aZ09');
 $key = GETPOST('key', 'aZ09');
+$securitykey = getDolGlobalString('SELLYOURSAAS_SECURITY_KEY');
 
-if ($key != $conf->global->SELLYOURSAAS_SECURITY_KEY) {
+// Access is refused if the security key is not defined or does not match
+if (empty($securitykey) || !hash_equals($securitykey, (string) $key)) {
 	print 'Bad value for securitykey';
 	http_response_code(400);
 	exit(0);
@@ -165,8 +167,8 @@ if (getDolGlobalString('SELLYOURSAAS_DATADOG_ENABLED')) {
 			$sellyoursaasname = getDolGlobalString('SELLYOURSAAS_NAME');
 			$sellyoursaasdomain = getDolGlobalString('SELLYOURSAAS_MAIN_DOMAIN_NAME');
 
-			$domainname=getDomainFromURL($_SERVER['SERVER_NAME'], 1);          // exemple 'DoliCloud'
-			$constforaltname = 'SELLYOURSAAS_NAME_FORDOMAIN-'.$domainname;     // exemple 'dolicloud.com'
+			$domainname=getDomainFromURL($_SERVER['SERVER_NAME'], 1);          // example 'DoliCloud'
+			$constforaltname = 'SELLYOURSAAS_NAME_FORDOMAIN-'.$domainname;     // example 'dolicloud.com'
 			if (getDolGlobalString($constforaltname)) {
 				$sellyoursaasdomain = $domainname;
 				$sellyoursaasname = getDolGlobalString($constforaltname);
