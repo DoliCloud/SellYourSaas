@@ -70,6 +70,15 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 require_once DOL_DOCUMENT_ROOT.'/societe/class/societeaccount.class.php';
 
+$key = GETPOST('key', 'aZ09');
+$securitykey = getDolGlobalString('SELLYOURSAAS_SECURITY_KEY');
+
+// Access is refused if the security key is not defined or does not match
+if (empty($securitykey) || !hash_equals($securitykey, (string) $key)) {
+	http_response_code(403);
+	print 'Bad value for securitykey';
+	exit(0);
+}
 
 
 
@@ -95,7 +104,7 @@ $body = file_get_contents('php://input');
 file_put_contents($tmpfile, $body, FILE_APPEND);
 
 echo "Content of message received:<br>\n";
-echo $body;
+echo dol_escape_htmltag($body);
 
 file_put_contents($tmpfile, "\n", FILE_APPEND);
 echo "<br>\n";
