@@ -71,6 +71,7 @@ define('C_KEY', "\033[0;37;40m");
 /**
  * Return the definitions of the known desktop tools.
  * Param types: hostfile, target, choice, text, kv (named key=value), cwd (directory where to run), raw.
+ * Param flags: 'groups' restricts the target groups proposed, 'noall' hides the 'all' target proposal.
  *
  * @return	array<string,array<string,mixed>>	Definitions indexed by script file name
  */
@@ -84,13 +85,13 @@ function getToolDefinitions()
 	return array(
 		'desktop_apt_upgrade.sh' => array(
 			'summary' => 'apt update/upgrade on remote servers',
-			'desc' => "Launch an apt update and apt upgrade on the remote servers (playbook launch_apt_upgrade.yml).\nOn deployment servers, all instances are switched in maintenance mode during the upgrade and switched back online at the end. Optionally reboot the servers.\nThe script waits for a key press before starting.",
+			'desc' => "Launch an apt update and apt upgrade on the remote servers (playbook launch_apt_upgrade.yml).\nOn deployment servers, all instances are switched in maintenance mode during the upgrade and switched back online at the end. Optionally reboot the servers (only if a reboot is required).\nIf the target mixes master and deployment servers, they are processed in 2 sequential phases (master first, then deployment) to avoid a simultaneous reboot that would break the NFS mount of dolibarr_documents.\nThe script waits for a key press before starting.",
 			'usage' => 'hostfile target [reboot] [askvault]',
-			'notes' => array("All instances of the targeted servers are offline during the run. If interrupted, restore them with deployment_make_instances_offlineonline.sh maintenance.php online.", "Check afterwards that the web server is still alive."),
+			'notes' => array("All instances of the targeted servers are offline during the run. If interrupted, restore them with deployment_make_instances_offlineonline.sh maintenance.php online.", "Check afterwards that the web server is still alive.", "Targets 'all' or containing '*' are refused: list groups or hostnames explicitly.", "With 'reboot', a server is rebooted only if the file /var/run/reboot-required exists."),
 			'params' => array(
 				array('name' => 'hostfile', 'type' => 'hostfile', 'required' => 1, 'help' => $hostfilehelp),
-				array('name' => 'target', 'type' => 'target', 'required' => 1, 'default' => 'master', 'help' => $targethelp),
-				array('name' => 'reboot', 'type' => 'choice', 'values' => array('' => 'no reboot', 'reboot' => 'reboot servers after upgrade'), 'help' => 'Reboot the servers after the upgrade.'),
+				array('name' => 'target', 'type' => 'target', 'required' => 1, 'default' => 'master', 'noall' => 1, 'help' => $targethelp." Targets 'all' and '*' are refused by the script."),
+				array('name' => 'reboot', 'type' => 'choice', 'values' => array('' => 'no reboot', 'reboot' => 'reboot if required (/var/run/reboot-required)'), 'help' => 'Reboot the servers after the upgrade, only if a reboot is required (file /var/run/reboot-required exists).'),
 				array('name' => 'askvault', 'type' => 'choice', 'values' => array('' => 'ask for a sudo/become password (-K)', 'askvault' => 'use vault-encrypted passwords (--ask-vault-pass)'), 'help' => $askvaulthelp),
 			),
 		),
@@ -938,8 +939,8 @@ class DesktopMenu
 				}
 			}
 			$allowedgroups = empty($param['groups']) ? null : $param['groups'];
-			// Ansible pattern 'all' (all hosts of the inventory), only when the groups are not restricted
-			if ($allowedgroups === null && !isset($inventory['all'])) {
+			// Ansible pattern 'all' (all hosts of the inventory), only when the groups are not restricted and not forbidden by the 'noall' flag
+			if ($allowedgroups === null && empty($param['noall']) && !isset($inventory['all'])) {
 				$allhosts = array();
 				foreach ($inventory as $hosts) {
 					$allhosts = array_merge($allhosts, $hosts);
