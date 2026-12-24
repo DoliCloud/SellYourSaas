@@ -5,6 +5,10 @@
 # ansible-playbook -K launch_apt_upgrade.yml -i hosts-xxx -e 'target=targethost'
 # ansible-playbook -K launch_apt_upgrade.yml -i hosts-xxx -e 'target=targethost reboot=1' --limit=*.mydomain.com
 #
+# When the target mixes master and deployment servers, use the wrapper scripts/desktop_apt_upgrade.sh
+# that processes them in 2 sequential phases (master first, then deployment) to avoid a simultaneous reboot.
+# The 'reboot' option reboots a server only if a reboot is required (file /var/run/reboot-required exists).
+#
 
 - name: Update and upgrade apt packages
   hosts: '{{target}}'
@@ -26,10 +30,30 @@
       cache_valid_time: 86400
     register: command_output
 
+  - name: Check if a reboot is required
+    stat:
+      path: /var/run/reboot-required
+    register: reboot_required_file
+
   - name: Reboot the server and wait for it to come back up.
     reboot:
     when:
       - reboot is defined
+      - reboot | bool
+      - reboot_required_file.stat.exists
+
+  - name: Wait for the NFS server to be back after reboot (master only)
+    command: rpcinfo -p localhost
+    register: rpcinfo_result
+    until: "'nfs' in rpcinfo_result.stdout"
+    retries: 60
+    delay: 10
+    changed_when: false
+    when:
+      - reboot is defined
+      - reboot | bool
+      - reboot_required_file.stat.exists
+      - "'master' in group_names"
 
   - debug:
       var: command_output.stdout_lines
