@@ -71,6 +71,16 @@ require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 require_once DOL_DOCUMENT_ROOT.'/societe/class/societeaccount.class.php';
 
 
+// Check security key (protection against cross-site form posts on this public endpoint)
+$key = GETPOST('key', 'aZ09');
+$securitykey = getDolGlobalString('SELLYOURSAAS_SECURITY_KEY');
+if (empty($securitykey) || !hash_equals($securitykey, (string) $key)) {
+	print 'Bad value for securitykey';
+	http_response_code(403);
+	exit(0);
+}
+
+
 
 
 /*
@@ -95,7 +105,7 @@ $body = file_get_contents('php://input');
 file_put_contents($tmpfile, $body, FILE_APPEND);
 
 echo "Content of message received:<br>\n";
-echo $body;
+echo dol_escape_htmltag($body);
 
 file_put_contents($tmpfile, "\n", FILE_APPEND);
 echo "<br>\n";
