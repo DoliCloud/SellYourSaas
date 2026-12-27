@@ -74,7 +74,7 @@ align this skill on the `skill-doli-process-pr` of Dolibarr (choices c), r) and 
    put the ❌ emoji at the start of the value of that line (e.g. `- CI : ❌ erreur`).
 
    End the message with the choices below and wait for the user to reply with a letter:
-   - **a) Code review**. When the current branch is not `master` (stable branch, if any) and the PR is mergeable
+   - **a) Code and comments review and check if it is already fixed**. When the current branch is not `master` (stable branch, if any) and the PR is mergeable
      with no check in error, this choice becomes **a) Code and comments review and check if it is already fixed in master (must
      be a backport in this case)**.
    - **m) Merge** → proposed as soon as the PR is mergeable and no check is in error: checks still
