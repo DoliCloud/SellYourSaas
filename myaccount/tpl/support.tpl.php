@@ -402,7 +402,7 @@ if ($sellyoursaassupporturl) {
 
 		$stringtoprint .= "<!-- Script to manage change of ticket group -->
 		<script>
-		var preselectedticketcategory = '".GETPOST('ticketcategory', 'alpha')."';
+		var preselectedticketcategory = '".dol_escape_js(GETPOST('ticketcategory', 'alpha'))."';
 		var automigrationcode = '".getDolGlobalString('SELLYOURSAAS_AUTOMIGRATION_CODE', '0')."'
 		";
 
@@ -526,9 +526,9 @@ if ($sellyoursaassupporturl) {
 
 		$stringtoprint .= "
 			/* If we have something selected */
-			console.log('supportchannel = ".GETPOST('supportchannel', 'alpha')."');
-			console.log('ticketcategory = ".GETPOST('ticketcategory', 'alpha')."');
-			if (('".GETPOST('supportchannel', 'alpha')."' == '' || ('".GETPOST('ticketcategory')."' == '')) && (".$atleastonepublicgroup." > 1) && (preselectedticketcategory == '' || preselectedticketcategory == automigrationcode)) {
+			console.log('supportchannel = ".dol_escape_js(GETPOST('supportchannel', 'alpha'))."');
+			console.log('ticketcategory = ".dol_escape_js(GETPOST('ticketcategory', 'alpha'))."');
+			if (('".dol_escape_js(GETPOST('supportchannel', 'alpha'))."' == '' || ('".dol_escape_js(GETPOST('ticketcategory'))."' == '')) && (".$atleastonepublicgroup." > 1) && (preselectedticketcategory == '' || preselectedticketcategory == automigrationcode)) {
 				$('.hideforautomigration').hide();
 			}
 		});
