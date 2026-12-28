@@ -220,7 +220,7 @@ class InterfaceSellYourSaasTriggers extends DolibarrTriggers
 					if (!empty($object->array_options['options_custom_url'])) {
 						$nametotest = $object->array_options['options_custom_url'];
 						$otherid = sellyoursaasCheckCustomUrlAlreadyUsed($this->db, $nametotest, $object->id);
-						if ($otherid > 0) {
+						if ($otherid != 0) {
 							$this->errors[] = $langs->trans("ErrorCustomUrlAlreadyUsed", $nametotest);
 							$testok = 0;
 						} elseif (sellyoursaasCheckCustomUrlDns($nametotest, $object->ref_customer) !== 1) {
