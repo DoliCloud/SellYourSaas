@@ -4787,11 +4787,11 @@ class SellYourSaasUtils
 				dol_syslog("Using this MAIN_SECURITY_HASH_ALGO for __APPPASSWORDxxx__ variables : " . getDolGlobalString('MAIN_SECURITY_HASH_ALGO'));
 
 				$conf->global->MAIN_SECURITY_SALT = getDolGlobalString('SELLYOURSAAS_SALTFORPASSWORDENCRYPTION');
-				dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . getDolGlobalString('MAIN_SECURITY_SALT'));
+				dol_syslog("Using a salt for __APPPASSWORDxxxSALTED__ variables (salt value is not logged)");
 				$password0salted = dol_hash($password);
 				$passwordmd5salted = dol_hash($password, 'md5');
 				$passwordsha256salted = dol_hash($password, 'sha256');
-				dol_syslog("password0salted=".$password0salted." passwordmd5salted=".$passwordmd5salted." passwordsha256salted=".$passwordsha256salted, LOG_DEBUG);
+				dol_syslog("Salted hashes of app password computed for substitution variables (hash values are not logged)", LOG_DEBUG);
 
 				$conf->global->MAIN_SECURITY_SALT = '';
 				$password0 = dol_hash($password);	// deprecated. Depend on master setup.
@@ -5027,16 +5027,29 @@ class SellYourSaasUtils
 					// Use SELLYOURSAAS_REMOTE_ACTION_PROTOCOL=https and SELLYOURSAAS_REMOTE_ACTION_PORT when the agent is behind a TLS proxy (stunnel, nginx...)
 					$remoteactionprotocol = (getDolGlobalString('SELLYOURSAAS_REMOTE_ACTION_PROTOCOL') == 'https' ? 'https' : 'http');
 					$remoteactionport = getDolGlobalInt('SELLYOURSAAS_REMOTE_ACTION_PORT', 8080);
-					$urltoget = $remoteactionprotocol.'://'.$serverdeployment.':'.$remoteactionport.'/'.$remoteaction;
-					include_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
-					$retarray = getURLContent($urltoget, 'POSTALREADYFORMATED', $requestbody, 0, $requestheaders, array('http', 'https'), 2);   // Timeout is defined before into $conf->global->MAIN_USE_RESPONSE_TIMEOUT
 
-					if (!empty($retarray['curl_error_no']) || $retarray['http_code'] != 200) {
+					// The POST body carries the tenant OS and database passwords. Never send it in cleartext over the
+					// network: plain HTTP is refused toward a non-loopback agent unless the master explicitly allows it
+					// with SELLYOURSAAS_REMOTE_ACTION_ALLOW_PLAINHTTP (legacy setup not yet migrated to a TLS reverse proxy).
+					if (!sellyoursaasIsPlainHttpRemoteActionAllowed($remoteactionprotocol, $serverdeployment)) {
 						$error++;
-						if (!empty($retarray['curl_error_no'])) {
-							$this->errors[] = $retarray['curl_error_msg'];
-						} else {
-							$this->errors[] = $retarray['content'];
+						$this->error = 'Remote action '.$remoteaction.' on deployment server '.$serverdeployment.' is refused: sending the tenant credentials over plain HTTP to a non-loopback server is not allowed. Put a TLS reverse proxy in front of the agent and set SELLYOURSAAS_REMOTE_ACTION_PROTOCOL=https on the master (see etc/sellyoursaas.conf), use a loopback agent, or explicitly set SELLYOURSAAS_REMOTE_ACTION_ALLOW_PLAINHTTP on the master to keep the legacy cleartext transport.';
+						$this->errors[] = $this->error;
+						dol_syslog($this->error, LOG_ERR);
+					}
+
+					if (! $error) {
+						$urltoget = $remoteactionprotocol.'://'.$serverdeployment.':'.$remoteactionport.'/'.$remoteaction;
+						include_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
+						$retarray = getURLContent($urltoget, 'POSTALREADYFORMATED', $requestbody, 0, $requestheaders, array('http', 'https'), 2);   // Timeout is defined before into $conf->global->MAIN_USE_RESPONSE_TIMEOUT
+
+						if (!empty($retarray['curl_error_no']) || $retarray['http_code'] != 200) {
+							$error++;
+							if (!empty($retarray['curl_error_no'])) {
+								$this->errors[] = $retarray['curl_error_msg'];
+							} else {
+								$this->errors[] = $retarray['content'];
+							}
 						}
 					}
 				}
@@ -5065,7 +5078,7 @@ class SellYourSaasUtils
 							foreach ($substitarray as $key => $val) {
 								$substitarrayforsql[$key] = $dbinstance->escape($val);
 							}
-							dol_syslog("newsubstitarray=".join(',', $substitarrayforsql));
+							dol_syslog("newsubstitarray keys=".join(',', array_keys($substitarrayforsql))." (values are not logged)");
 
 							$sqltoexecute = make_substitutions($tmppackage->sqlafter, $substitarrayforsql);
 
@@ -5080,7 +5093,7 @@ class SellYourSaasUtils
 							foreach ($arrayofsql as $sqltoexecuteline) {
 								$sqltoexecuteline = trim($sqltoexecuteline);
 								if ($sqltoexecuteline && (strpos($sqltoexecuteline, '--') === false || strpos($sqltoexecuteline, '--') > 0)) {
-									dol_syslog("Execute sql=".$sqltoexecuteline);
+									dol_syslog("Execute a SQL statement on the customer instance database (SQL text is not logged)");
 									$resql = $dbinstance->query($sqltoexecuteline);
 								}
 							}
@@ -5148,11 +5161,11 @@ class SellYourSaasUtils
 					dol_syslog("Using this MAIN_SECURITY_HASH_ALGO for __APPPASSWORDxxx__ variables : " . getDolGlobalString('MAIN_SECURITY_HASH_ALGO'));
 
 					$conf->global->MAIN_SECURITY_SALT = !getDolGlobalString('SELLYOURSAAS_SALTFORPASSWORDENCRYPTION') ? '' : $conf->global->SELLYOURSAAS_SALTFORPASSWORDENCRYPTION;
-					dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . getDolGlobalString('MAIN_SECURITY_SALT'));
+					dol_syslog("Using a salt for __APPPASSWORDxxxSALTED__ variables (salt value is not logged)");
 					$password0salted = dol_hash($password);
 					$passwordmd5salted = dol_hash($password, 'md5');
 					$passwordsha256salted = dol_hash($password, 'sha256');
-					dol_syslog("passwordmd5salted=".$passwordmd5salted);
+					dol_syslog("Salted hashes of app password computed for substitution variables (hash values are not logged)");
 
 					$conf->global->MAIN_SECURITY_SALT = '';
 					dol_syslog("Using empty salt for __APPPASSWORDxxx__ variables");
@@ -5160,7 +5173,7 @@ class SellYourSaasUtils
 					$passwordmd5 = dol_hash($password, 'md5');
 					$passwordsha256 = dol_hash($password, 'sha256');
 					$passwordpassword_hash = dol_hash($password, 'password_hash');
-					dol_syslog("passwordmd5=".$passwordmd5);
+					dol_syslog("Unsalted hashes of app password computed for substitution variables (hash values are not logged)");
 
 					$conf->global->MAIN_SECURITY_SALT = $savsalt;
 					$conf->global->MAIN_SECURITY_HASH_ALGO = $savhashalgo;
@@ -5247,7 +5260,7 @@ class SellYourSaasUtils
 						} else {
 							$sqlformula = trim($sqlformula);
 
-							dol_syslog("Execute sql=".$sqlformula);
+							dol_syslog("Execute the SQL resource formula on the instance database (SQL text is not logged)");
 
 							$resql = $dbinstance->query($sqlformula);
 							if ($resql) {
@@ -5259,7 +5272,7 @@ class SellYourSaasUtils
 										$newcommentonqty .= '';
 									} else {
 										$error++;
-										$this->error = 'sellyoursaasRemoteAction: SQL to get resources returns error for '.$object->ref.' - '.$producttmp->ref.' - '.$sqlformula;
+										$this->error = 'sellyoursaasRemoteAction: SQL to get resources returns error for '.$object->ref.' - '.$producttmp->ref.' - formula '.$tmparray[1].' (substituted values are not shown)';
 										$this->errors[] = $this->error;
 									}
 								} else {
@@ -5286,7 +5299,7 @@ class SellYourSaasUtils
 										$newcommentonqty .= 'User Accounts ('.$newqty.') : '.join(', ', $arrayofcomment)."\n";
 									} else {
 										$error++;
-										$this->error = 'sellyoursaasRemoteAction: SQL to get resource list returns empty list for '.$object->ref.' - '.$producttmp->ref.' - '.$sqlformula;
+										$this->error = 'sellyoursaasRemoteAction: SQL to get resource list returns empty list for '.$object->ref.' - '.$producttmp->ref.' - formula '.$tmparray[1].' (substituted values are not shown)';
 										$this->errors[] = $this->error;
 									}
 								}
@@ -5297,7 +5310,7 @@ class SellYourSaasUtils
 							} else {
 								$error++;
 								// Add the contract, product and formula, so we know which instance/formula fails
-								$this->error = 'sellyoursaasRemoteAction: SQL to get resources fails for '.$object->ref.' - '.$producttmp->ref.' - '.$sqlformula.' - '.$dbinstance->lasterror();
+								$this->error = 'sellyoursaasRemoteAction: SQL to get resources fails for '.$object->ref.' - '.$producttmp->ref.' - formula '.$tmparray[1].' (substituted values and DB error detail are not shown)';
 								$this->errors[] = $this->error;
 							}
 
@@ -5325,7 +5338,7 @@ class SellYourSaasUtils
 							}
 
 							if ($connection) {
-								dol_syslog("Get resource BASH ".$bashformula);
+								dol_syslog("Execute the BASH resource formula on the instance (formula text is not logged)");
 
 								$respass = @ssh2_auth_password($connection, $contract->array_options['options_username_os'], $contract->array_options['options_password_os']);
 								if ($respass) {
@@ -5361,7 +5374,7 @@ class SellYourSaasUtils
 									unset($connection);
 								}
 
-								dol_syslog("newqty = ".$newqty." resultstring = ".$resultstring);
+								dol_syslog("newqty = ".$newqty." (raw result string is not logged)");
 							} else {
 								$error++;
 								$this->error = 'ssh2_connect failed to connect to server '.$server.', port '.$server_port;
