@@ -429,6 +429,40 @@ function sellyoursaasIsSuspended($contract)
 }
 
 /**
+ * Return true if a remote action can be sent to a deployment server agent over plain HTTP.
+ * The POST body carries the tenant OS and database passwords, so cleartext HTTP is allowed only
+ * toward a loopback agent (traffic never leaves the host) or when the master constant
+ * SELLYOURSAAS_REMOTE_ACTION_ALLOW_PLAINHTTP is set. Any other case requires HTTPS (TLS reverse
+ * proxy in front of the agent, see etc/sellyoursaas.conf).
+ *
+ * @param	string	$remoteactionprotocol	Protocol used to contact the agent ('http' or 'https')
+ * @param	string	$serverdeployment		Hostname or IP of the deployment server agent
+ * @return	bool							true if plain HTTP is allowed, false if HTTPS is required
+ */
+function sellyoursaasIsPlainHttpRemoteActionAllowed($remoteactionprotocol, $serverdeployment)
+{
+	if ($remoteactionprotocol == 'https') {
+		return true;
+	}
+	if (getDolGlobalString('SELLYOURSAAS_REMOTE_ACTION_ALLOW_PLAINHTTP')) {
+		// Explicit opt-in on the master for legacy installations not yet behind a TLS reverse proxy
+		return true;
+	}
+	$host = dol_strtolower(trim($serverdeployment));
+	// Loopback targets only: the cleartext credentials never leave the local host.
+	// The IPv4 check must validate the dotted-quad format first, so a hostname like
+	// '127.example.com' is not mistaken for a loopback address (fail closed).
+	if ($host == 'localhost' || $host == '::1' || $host == '[::1]') {
+		return true;
+	}
+	if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && strpos($host, '127.') === 0) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
  * Check that a custom domain name currently resolves (public DNS) to the same IP address(es)
  * as the instance's own default domain name, so we know a Let's Encrypt HTTP-01 challenge
  * against it has a chance to succeed.
