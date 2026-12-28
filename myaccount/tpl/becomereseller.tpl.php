@@ -118,9 +118,9 @@ if ($dateapplyreseller) {
 
 	$commissiondefault = getDolGlobalInt('SELLYOURSAAS_DEFAULT_COMMISSION', 25);
 
-	print $langs->trans("MailFrom").' : <input type="text" required name="from" value="'.(GETPOST('from', 'none') ? GETPOST('from', 'none') : $mythirdpartyaccount->email).'"><br><br>';
+	print $langs->trans("MailFrom").' : <input type="text" required name="from" value="'.dol_escape_htmltag(GETPOST('from', 'none') ? GETPOST('from', 'none') : $mythirdpartyaccount->email).'"><br><br>';
 
-	print $langs->trans("MailTopic").' : <input type="text" required class="minwidth500" name="subject" value="'.$subject.'"><br><br>';
+	print $langs->trans("MailTopic").' : <input type="text" required class="minwidth500" name="subject" value="'.dol_escape_htmltag($subject).'"><br><br>';
 
 	$texttouse = GETPOST('content', 'none');
 	// Text is in french or english (no other language for resellers)
@@ -138,7 +138,7 @@ if ($dateapplyreseller) {
 	}
 	$texttouse=preg_replace('/\\\\n/', "\n", $texttouse);
 	print '<textarea rows="6" required style="border: 1px solid #888" name="content" class="centpercent">';
-	print $texttouse;
+	print dol_escape_htmltag($texttouse, 0, 1);
 	print '</textarea><br><br>';
 
 	/*include_once DOL_DOCUMENT_ROOT.'/core/class/doleditor.class.php';
