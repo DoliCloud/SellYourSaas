@@ -265,6 +265,35 @@ fi
 
 if [[ "$mode" == "rename" ]]; then
 
+	# Active guard: refuse (exit 79, flock held till script exit) to enable a vhost whose hostname is already served
+	# by another enabled vhost. Files this run creates or replaces (new/old instance name) are skipped only if they
+	# verifiably belong to this instance (OS username in DocumentRoot/__webAppPath__ or AssignUserID), so a foreign
+	# vhost with a colliding file name is never excluded, even if fqn/fqnold were forged (fail closed). Match ignores
+	# case, trailing port and dots.
+	exec 9>/run/lock/sellyoursaas-vhost.lock
+	if ! flock -x -w 600 9; then
+		echo "Error: could not acquire the vhost lock within 600 seconds (another vhost operation is in progress)"
+		exit 79
+	fi
+	for hostnametocheck in "$fqn" "$customurl"; do
+		[[ -n "$hostnametocheck" ]] || continue
+		for enabledconf in /etc/apache2/sellyoursaas-online/*.conf; do
+			[[ -e "$enabledconf" ]] || continue
+			if [[ "$enabledconf" == "/etc/apache2/sellyoursaas-online/$fqn.conf" \
+				|| "$enabledconf" == "/etc/apache2/sellyoursaas-online/$fqn.custom.conf" \
+				|| "$enabledconf" == "/etc/apache2/sellyoursaas-online/$fqnold.conf" \
+				|| "$enabledconf" == "/etc/apache2/sellyoursaas-online/$fqnold.custom.conf" ]]; then
+				if [[ -n "$osusername" ]] && { grep -qF "/$osusername/" "$enabledconf" || grep -qF " $osusername " "$enabledconf"; }; then
+					continue
+				fi
+			fi
+			if awk -v requested="$hostnametocheck" 'BEGIN { r = tolower(requested); sub(/:[0-9]+$/, "", r); sub(/\.+$/, "", r) } tolower($1) == "servername" || tolower($1) == "serveralias" { for (i = 2; i <= NF; i++) { h = tolower($i); sub(/:[0-9]+$/, "", h); sub(/\.+$/, "", h); if (h == r) found = 1 } } END { exit(found ? 0 : 1) }' "$enabledconf"; then
+				echo "Error: hostname $hostnametocheck is already used by the enabled virtual host $enabledconf"
+				exit 79
+			fi
+		done
+	done
+
 	if [[ "$fqnold" != "-.-" ]] && [[ "$fqn" != "$fqnold" ]]; then
 		echo `date +'%Y-%m-%d %H:%M:%S'`" ***** For instance in $targetdir/$osusername/$dbname, check if new virtual host $fqn exists"
 

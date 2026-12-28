@@ -459,8 +459,8 @@ function sellyoursaasCheckCustomUrlDns($customurl, $reffqdn)
 
 /**
  * Check if a hostname is already used by another contract, whatever its deployment server.
- * The hostname (with and without www.) is compared, case insensitively, to the default instance hostname
- * (ref_customer), the custom url and the website domain names of all other contracts,
+ * The hostname (with and without www., ignoring trailing dots) is compared, case insensitively, to the default
+ * instance hostname (ref_customer), the custom url and the website domain names of all other contracts,
  * and to the ref (hostname) of all deployment servers.
  *
  * @param	DoliDB	$db					Database handler
@@ -470,7 +470,7 @@ function sellyoursaasCheckCustomUrlDns($customurl, $reffqdn)
  */
 function sellyoursaasCheckCustomUrlAlreadyUsed($db, $customurl, $excludecontractid = 0)
 {
-	$basename = preg_replace('/^www\./', '', dol_strtolower(trim($customurl)));
+	$basename = preg_replace('/\.+$/', '', preg_replace('/^www\./', '', dol_strtolower(trim($customurl))));
 	if ($basename === '') {
 		return 0;
 	}
