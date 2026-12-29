@@ -97,7 +97,7 @@ class modSellYourSaas extends DolibarrModules
 			1=>array('CONTRACT_SYNC_PLANNED_DATE_OF_SERVICES', 'chaine', 1, 'Sync the planned date of services to the same value for all lines in the same contract', 0, 'current', 1),
 			2=>array('THIRDPARTY_LOGO_ALLOW_EXTERNAL_DOWNLOAD', 'chaine', 1, 'Allow to access thirdparty logo from external link', 0, 'current', 0),
 			3=>array('PRODUIT_SOUSPRODUITS', 'chaine', 1, 'Enable virtual products', 0, 'current', 0),
-			4=>array('STRIPE_ALLOW_LOCAL_CARD', 'chaine', 1, 'Allow to save stripe credit card locally', 0, 'current', 1),
+			4=>array('STRIPE_ALLOW_LOCAL_CARD', 'chaine', 0, 'Deprecated: use Stripe payment tokens instead of local PAN/CVN', 0, 'current', 1),
 			5=>array('SELLYOURSAAS_NAME', 'chaine', 'SellYourSaas', 'Name of your SellYouSaaS service', 0, 'current', 0),
 			6=>array('CONTRACT_DISABLE_AUTOSET_AS_CLIENT_ON_CONTRACT_VALIDATION', 'chaine', '1', 'Disable autoset of client status on contract validation', 0, 'current', 0),
 			7=>array('INVOICE_ALLOW_EXTERNAL_DOWNLOAD', 'chaine', '1', 'Invoice can be downloaded with a public link', 0, 'current', 0),
@@ -936,7 +936,18 @@ class modSellYourSaas extends DolibarrModules
 		$resultx=$extrafields->addExtraField('deployment_status', "DeploymentStatus", 'select', 104, '', 'contrat', 0, 0, '', $param, 1, '', 1, 0, '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")', 0, 0, array('csslist'=>'tdoverflowmax100'));
 		//$param=array('options'=>array('Deploymentserver:sellyoursaas/class/deploymentserver.class.php:status=1'=>null));
 		//$resultx=$extrafields->addExtraField('deployment_server',                  "DeploymentServer",	  'link', 105,     '',    'contrat', 0, 0,    '',  $param, 1, '',  1, 0, '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');
-		$resultx=$extrafields->addExtraField('deployment_host', "DeploymentHost", 'varchar', 105, '128', 'contrat', 0, 0, '', '', 1, '', -1, 'DeploymentHostDesc', '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');
+		$deploymenthostperms = "\$user->admin";
+		$resultx=$extrafields->addExtraField('deployment_host', "DeploymentHost", 'varchar', 105, '128', 'contrat', 0, 0, '', '', 1, $deploymenthostperms, -1, 'DeploymentHostDesc', '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');
+		// Enforce the permission on installations where the extrafield already exists.
+		$sql = "UPDATE ".$this->db->prefix()."extrafields SET perms = '".$this->db->escape($deploymenthostperms)."'";
+		$sql .= " WHERE name = 'deployment_host' AND elementtype = 'contrat'";
+		$sql .= " AND entity IN (".getEntity('extrafields').")";
+		$resulty = $this->db->query($sql);
+		if (! $resulty) {
+			$this->error = $this->db->lasterror();
+			dol_syslog('Failed to enforce deployment_host permission: '.$this->error, LOG_ERR);
+			return 0;
+		}
 		$resultx=$extrafields->addExtraField('deployment_date_start', "DeploymentDateStart", 'datetime', 106, '', 'contrat', 0, 0, '', '', 1, '', -1, 0, '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');
 		$resultx=$extrafields->addExtraField('deployment_date_end', "DeploymentDateEnd", 'datetime', 107, '', 'contrat', 0, 0, '', '', 1, '', -1, 0, '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');
 		$resultx=$extrafields->addExtraField('deployment_ip', "DeploymentIP", 'ip', 108, '', 'contrat', 0, 0, '', '', 1, '', -1, 0, '', '', 'sellyoursaas@sellyoursaas', 'isModEnabled("sellyoursaas")');

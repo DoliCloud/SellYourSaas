@@ -257,6 +257,18 @@ $refcustomer = $objcontract->ref_customer;
 $usernameos = $objcontract->username_os;
 $hostnameos = $objcontract->hostname_os;
 $deploymenthost = $objcontract->deployment_host;
+if (! empty($deploymenthost)) {
+	dol_include_once('/sellyoursaas/class/sellyoursaasutils.class.php');
+	$sellyoursaasutils = new SellYourSaasUtils($dbmaster);
+	$tmpfordeploymenthost = explode('.', (string) $refcustomer, 2);
+	$domainnameforvalidation = (empty($tmpfordeploymenthost[1]) ? '' : $tmpfordeploymenthost[1]);
+	$validateddeploymenthost = $sellyoursaasutils->getValidatedDeploymentHost($deploymenthost, $domainnameforvalidation);
+	if (empty($validateddeploymenthost) || $validateddeploymenthost === 'none') {
+		print "Error: invalid deployment host for contract id=".$contractid.". Nothing done.\n";
+		exit(-5);
+	}
+	$deploymenthost = $validateddeploymenthost;
+}
 
 if (empty($usernameos) || empty($hostnameos)) {
 	print "Error: The contract ".$refcustomer." has no username_os or no hostname_os registered. Nothing done.\n";

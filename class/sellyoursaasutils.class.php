@@ -1577,6 +1577,7 @@ class SellYourSaasUtils
 		$sql .= " AND sr.type = 'card'";						// mode="card", this exclude payment mode of other types
 		// sr.card_type = 'visa', 'mastercard', 'amex', '' ...
 		$sql .= " AND sr.stripe_card_ref IS NOT NULL";			// Only if a payment mode card is known
+		$sql .= " AND sr.stripe_card_ref <> ''";
 		//$sql .= " AND sr.stripe_card_account IS NOT NULL";	// Only if a payment mode account is known (may be empty sometimes)
 		$sql .= " AND sr.ext_payment_site = '".$this->db->escape($service)."'";		// Only Stripe Live or Test
 		// We must add a sort on sr.default_rib to get the default first, and then the last recent if no default found.
@@ -1673,6 +1674,7 @@ class SellYourSaasUtils
 		$error = 0;
 
 		$langs->load("agenda");
+		$langs->load('sellyoursaas@sellyoursaas');
 
 		dol_syslog("doTakePaymentStripeForThirdparty service=".$service." servicestatus=".$servicestatus." thirdparty_id=".$thirdparty_id." companypaymentmode=".$companypaymentmode->id." noemailtocustomeriferror=".$noemailtocustomeriferror." nocancelifpaymenterror=".$nocancelifpaymenterror." calledinmyaccountcontext=".$calledinmyaccountcontext);
 
@@ -1696,6 +1698,15 @@ class SellYourSaasUtils
 
 			$this->errors[] = 'Mode ban is not supported by doTakePaymentStripeForThirdparty(). You can do it with invoice->demande_prelevement() then invoice->makeStripeSepaRequest()';
 			return 1;
+		}
+
+		if ($mode == 'card') {
+			$stripecardref = trim((string) (isset($companypaymentmode->stripe_card_ref) ? $companypaymentmode->stripe_card_ref : ''));
+			if ($stripecardref === '') {
+				$this->error = $langs->trans('ErrorStripePaymentTokenRequired');
+				$this->errors[] = $this->error;
+				return 1;
+			}
 		}
 
 		$currency = $conf->currency;
@@ -4251,6 +4262,7 @@ class SellYourSaasUtils
 		global $conf, $langs, $user;
 
 		$langs->load("agenda");
+		$langs->load('sellyoursaas@sellyoursaas');
 
 		$error = 0;
 		$errorforsshconnect = 0;
@@ -4282,6 +4294,22 @@ class SellYourSaasUtils
 
 		include_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 		include_once DOL_DOCUMENT_ROOT.'/core/lib/security2.lib.php';
+
+		// Validate the deployment host before any remote connection.
+		$serverdeployment = '';
+		if (! empty($contract->array_options['options_deployment_host'])) {
+			$tmpfordeploymenthost = explode('.', (string) $contract->ref_customer, 2);
+			$domainnameforvalidation = (empty($tmpfordeploymenthost[1]) ? '' : $tmpfordeploymenthost[1]);
+			$serverdeployment = $this->getValidatedDeploymentHost($contract->array_options['options_deployment_host'], $domainnameforvalidation);
+			if (empty($serverdeployment)) {
+				if (empty($this->error)) {
+					$this->error = $langs->trans('ErrorInvalidValue', $langs->trans('DeploymentHost'));
+				}
+				$this->errors[] = $this->error;
+				dol_syslog('Invalid deployment host for contract id='.((int) $contract->id), LOG_WARNING);
+				return -1;
+			}
+		}
 
 		// Action 'refresh', 'recreateauthorizedkeys', 'deletelock', 'recreatelock' for contract
 		// No need for 'refreshmetrics' here.
@@ -4694,9 +4722,7 @@ class SellYourSaasUtils
 
 				$ispaidinstance = sellyoursaasIsPaidInstance($contract);
 
-				if (! empty($contract->array_options['options_deployment_host'])) {
-					$serverdeployment = $contract->array_options['options_deployment_host'];
-				} else {
+				if (empty($serverdeployment)) {
 					$serverdeployment = $this->getRemoteServerDeploymentIp($domainname);
 				}
 				if (empty($serverdeployment)) {	// Failed to get remote ip
@@ -5228,7 +5254,9 @@ class SellYourSaasUtils
 						$sqlformula = make_substitutions($tmparray[1], $substitarray);
 
 						//$serverdeployment = $this->getRemoteServerDeploymentIp($domainname);
-						$serverdeployment = $contract->array_options['options_deployment_host'];
+						if (empty($serverdeployment)) {
+							$serverdeployment = $this->getRemoteServerDeploymentIp($domainname);
+						}
 
 						dol_syslog("Try to connect to remote instance database (at ".$generateddbhostname.") to execute formula calculation");
 
@@ -5705,6 +5733,38 @@ class SellYourSaasUtils
 		} else {
 			return 1;
 		}
+	}
+
+
+	/**
+	 * @param	string	$deploymenthost	Host recorded on the contract
+	 * @param	string	$domainname		Domain of the instance
+	 * @return	string			Configured host, 'none', or '' if refused
+	 */
+	public function getValidatedDeploymentHost($deploymenthost, $domainname)
+	{
+		$deploymenthost = trim((string) $deploymenthost);
+		$domainname = trim((string) $domainname);
+		$hostpattern = '/^[a-zA-Z0-9._:\[\]_-]+$/';
+
+		if ($deploymenthost === 'none') {
+			return $deploymenthost;
+		}
+		if (empty($deploymenthost) || empty($domainname) || ! preg_match($hostpattern, $deploymenthost)) {
+			return '';
+		}
+
+		$expectedhost = trim((string) $this->getRemoteServerDeploymentIp($domainname));
+		if (empty($expectedhost) || ! preg_match($hostpattern, $expectedhost)) {
+			return '';
+		}
+
+		if (dol_strtolower($deploymenthost) !== dol_strtolower($expectedhost)
+			&& dol_strtolower($deploymenthost) !== dol_strtolower($domainname)) {
+			return '';
+		}
+
+		return $expectedhost;
 	}
 
 

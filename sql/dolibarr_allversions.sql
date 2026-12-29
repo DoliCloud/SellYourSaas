@@ -191,6 +191,11 @@ update llx_societe_rib set ext_payment_site = 'StripeTest' where stripe_account 
 
 update llx_societe_rib set ext_payment_site = 'StripeLive' where type = 'card' AND card_type IN ('visa', 'mastercard', 'amex') AND ext_payment_site IS NULL AND (stripe_card_ref like 'card_%' OR stripe_card_ref LIKE 'pm%');
 
+-- Back up llx_societe_rib and audit affected rows before applying the purge:
+-- SELECT rowid, entity, fk_soc FROM llx_societe_rib WHERE type = 'card' AND (number IS NOT NULL OR cvn IS NOT NULL);
+UPDATE llx_const SET value = __ENCRYPT('0')__ WHERE __DECRYPT('name')__ = 'STRIPE_ALLOW_LOCAL_CARD';
+UPDATE llx_societe_rib SET number = NULL, cvn = NULL WHERE type = 'card' AND (number IS NOT NULL OR cvn IS NOT NULL);
+
 ALTER TABLE llx_packages ADD COLUMN sqlafterundeployoption text;
 
 UPDATE llx_extrafields SET enabled = 'isModEnabled("sellyoursaas")' WHERE enabled = '$conf->sellyoursaas->enabled';

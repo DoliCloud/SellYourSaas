@@ -1186,6 +1186,15 @@ if ($mode != 'confirmredirect' && $mode != 'confirmmaintenance') {
 
 		$suspendmessage = 'https://'.$newinstance;
 		$newip = $newobject->array_options['options_deployment_host'];
+		if (! empty($newip)) {
+			$tmpfordeploymenthost = explode('.', (string) $newobject->ref_customer, 2);
+			$domainnameforvalidation = (empty($tmpfordeploymenthost[1]) ? '' : $tmpfordeploymenthost[1]);
+			$newip = $sellyoursaasutils->getValidatedDeploymentHost($newip, $domainnameforvalidation);
+			if (empty($newip) || $newip === 'none') {
+				print "Error: invalid deployment host for new instance.\n";
+				exit(-1);
+			}
+		}
 		$comment = 'Move instance keeping a redirect to '.$suspendmessage.', we also set the new IP '.$newip.' into the old DNS file.';
 		print '--- Switch old instance in redirect maintenance mode by calling remote action suspendredirect on the old server (set redirect to '.$suspendmessage.', and set the new ip to '.$newip." in DNS)\n";
 

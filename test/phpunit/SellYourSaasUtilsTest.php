@@ -180,4 +180,78 @@ class SellYourSaasUtilsTest extends PHPUnit\Framework\TestCase
 
 		return $result;
 	}
+
+	/**
+	 * Test validation of a deployment host against the configured server.
+	 *
+	 * @return void
+	 */
+	public function testGetValidatedDeploymentHost()
+	{
+		global $conf,$user,$langs,$db;
+		$conf=$this->savconf;
+		$user=$this->savuser;
+		$langs=$this->savlangs;
+		$db=$this->savdb;
+
+		$oldmigration = getDolGlobalString('SELLYOURSAAS_OBJECT_DEPLOYMENT_SERVER_MIGRATION');
+		$olddomainnames = getDolGlobalString('SELLYOURSAAS_SUB_DOMAIN_NAMES');
+		$olddomainips = getDolGlobalString('SELLYOURSAAS_SUB_DOMAIN_IP');
+		$conf->global->SELLYOURSAAS_OBJECT_DEPLOYMENT_SERVER_MIGRATION = 0;
+		$conf->global->SELLYOURSAAS_SUB_DOMAIN_NAMES = 'withX.example.com,withY.example.com';
+		$conf->global->SELLYOURSAAS_SUB_DOMAIN_IP = '192.0.2.10,192.0.2.20';
+
+		$sellyoursaasutils = new SellYourSaasUtils($db);
+
+		$this->assertSame('192.0.2.10', $sellyoursaasutils->getValidatedDeploymentHost('192.0.2.10', 'withX.example.com'));
+		$this->assertSame('192.0.2.10', $sellyoursaasutils->getValidatedDeploymentHost('withX.example.com', 'withX.example.com'));
+		$this->assertSame('', $sellyoursaasutils->getValidatedDeploymentHost('192.0.2.20', 'withX.example.com'));
+		$this->assertSame('', $sellyoursaasutils->getValidatedDeploymentHost('198.51.100.40', 'withX.example.com'));
+		$this->assertSame('', $sellyoursaasutils->getValidatedDeploymentHost('http://192.0.2.10', 'withX.example.com'));
+		$this->assertSame('none', $sellyoursaasutils->getValidatedDeploymentHost('none', 'unknown.example.com'));
+		$this->assertSame('', $sellyoursaasutils->getValidatedDeploymentHost('192.0.2.10', 'unknown.example.com'));
+		$this->assertSame('', $sellyoursaasutils->getValidatedDeploymentHost('', 'withX.example.com'));
+
+		$contract = new Contrat($db);
+		$contract->id = 123;
+		$contract->ref = 'TEST';
+		$contract->ref_customer = 'instance.withX.example.com';
+		$contract->socid = 0;
+		$contract->fk_soc = 0;
+		$contract->lines = array();
+		$contract->array_options = array('options_deployment_host' => '198.51.100.40');
+		$utilsforaction = new SellYourSaasUtils($db);
+		$this->assertSame(-1, $utilsforaction->sellyoursaasRemoteAction('deploy', $contract));
+
+		$conf->global->SELLYOURSAAS_OBJECT_DEPLOYMENT_SERVER_MIGRATION = $oldmigration;
+		$conf->global->SELLYOURSAAS_SUB_DOMAIN_NAMES = $olddomainnames;
+		$conf->global->SELLYOURSAAS_SUB_DOMAIN_IP = $olddomainips;
+	}
+
+	/**
+	 * Test that card payments require a Stripe token.
+	 *
+	 * @return void
+	 */
+	public function testStripeCardPaymentRequiresToken()
+	{
+		global $conf,$user,$langs,$db;
+		$conf=$this->savconf;
+		$user=$this->savuser;
+		$langs=$this->savlangs;
+		$db=$this->savdb;
+
+		$paymentmode = new stdClass();
+		$paymentmode->id = 1;
+		$paymentmode->stripe_card_ref = null;
+		$paymentmode->number = 'PAN_TEST';
+		$paymentmode->cvn = 'CVN_TEST';
+
+		$sellyoursaasutils = new SellYourSaasUtils($db);
+		$this->assertSame(1, $sellyoursaasutils->doTakePaymentStripeForThirdparty('StripeTest', 0, 1, $paymentmode));
+
+		$paymentmode->stripe_card_ref = '   ';
+		$sellyoursaasutils = new SellYourSaasUtils($db);
+		$this->assertSame(1, $sellyoursaasutils->doTakePaymentStripeForThirdparty('StripeTest', 0, 1, $paymentmode));
+	}
 }

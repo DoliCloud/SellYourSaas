@@ -332,6 +332,22 @@ $object->password_db = $object->array_options['options_password_db'];
 $object->database_db = $object->array_options['options_database_db'];
 $object->hostname_db = $object->array_options['options_hostname_db'];
 $object->deployment_host = $object->array_options['options_deployment_host'];
+if (! empty($object->deployment_host)) {
+	dol_include_once('/sellyoursaas/class/sellyoursaasutils.class.php');
+	$sellyoursaasutils = new SellYourSaasUtils($dbmaster);
+	$tmpfordeploymenthost = explode('.', (string) $object->ref_customer, 2);
+	$domainnameforvalidation = (empty($tmpfordeploymenthost[1]) ? '' : $tmpfordeploymenthost[1]);
+	$validateddeploymenthost = $sellyoursaasutils->getValidatedDeploymentHost($object->deployment_host, $domainnameforvalidation);
+	if (empty($validateddeploymenthost)) {
+		print "Error: invalid deployment host for contract id=".((int) $object->id)."\n";
+		exit(-8);
+	}
+	if ($validateddeploymenthost === 'none') {
+		print "Deployment server is set to 'none' so remote restore is canceled.\n";
+		exit(-8);
+	}
+	$object->deployment_host = $validateddeploymenthost;
+}
 $object->username_web = $object->thirdparty->email;
 $object->password_web = $object->thirdparty->array_options['options_password'];
 

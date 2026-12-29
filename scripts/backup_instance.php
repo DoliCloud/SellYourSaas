@@ -343,6 +343,22 @@ $object->username_db     = $object->array_options['options_username_db'];
 $object->password_db     = $object->array_options['options_password_db'];
 $object->database_db     = $object->array_options['options_database_db'];
 $object->deployment_host = $object->array_options['options_deployment_host'];
+if (! empty($object->deployment_host)) {
+	dol_include_once('/sellyoursaas/class/sellyoursaasutils.class.php');
+	$sellyoursaasutils = new SellYourSaasUtils($dbmaster);
+	$tmpfordeploymenthost = explode('.', (string) $object->ref_customer, 2);
+	$domainnameforvalidation = (empty($tmpfordeploymenthost[1]) ? '' : $tmpfordeploymenthost[1]);
+	$validateddeploymenthost = $sellyoursaasutils->getValidatedDeploymentHost($object->deployment_host, $domainnameforvalidation);
+	if (empty($validateddeploymenthost)) {
+		print "Error: invalid deployment host for contract id=".((int) $object->id)."\n";
+		exit(-6);
+	}
+	if ($validateddeploymenthost === 'none') {
+		print "Deployment server is set to 'none' so remote backup is canceled.\n";
+		exit(-6);
+	}
+	$object->deployment_host = $validateddeploymenthost;
+}
 $object->latestbackup_date_ok = $object->array_options['options_latestbackup_date_ok'];
 $object->backup_frequency = $object->array_options['options_backup_frequency'];
 

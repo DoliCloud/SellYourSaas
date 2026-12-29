@@ -398,6 +398,26 @@ class ActionsSellyoursaas
 		dol_syslog(get_class($this).'::doActions action='.$action);
 		$langs->load("sellyoursaas@sellyoursaas");
 
+		// Card writes must use Stripe tokens; never accept PAN or CVN from the browser.
+		if (in_array($parameters['currentcontext'], array('thirdpartybancard'))) {
+			if (in_array($action, array('createcard', 'editcard'))
+				&& !getDolGlobalString('STRIPE_ALLOW_LOCAL_CARD')) {
+				accessforbidden();
+			}
+			// Legacy synchronization can read local PAN/CVN and is disabled.
+			if ($action == 'synccardtostripe') {
+				accessforbidden();
+			}
+			if (in_array($action, array('addcard', 'updatecard'))) {
+				$cardnumber = trim((string) GETPOST('cardnumber', 'alpha'));
+				$cvn = trim((string) GETPOST('cvn', 'alpha'));
+				$stripecardref = trim((string) GETPOST('stripe_card_ref', 'alpha'));
+				if ($cardnumber !== '' || $cvn !== '' || $stripecardref === '') {
+					accessforbidden();
+				}
+			}
+		}
+
 		/*
 		if (is_object($object) && (get_class($object) == 'Contrat') && is_object($object->thirdparty))
 		{
@@ -416,6 +436,9 @@ class ActionsSellyoursaas
 			$arrayofprotectedactions = array('deploy', 'deployall', 'confirm_undeploy', 'confirm_changecustomer', 'refresh', 'refreshmetrics', 'refreshfilesonly',
 				'recreateauthorizedkeys', 'deletelock', 'recreatelock', 'unsuspend', 'suspendmaintenance', 'reset_einvoicingconf');
 			if (in_array($action, $arrayofprotectedactions) && ! $user->hasRight('sellyoursaas', 'write')) {
+				accessforbidden();
+			}
+			if ($action == 'update_extras' && GETPOST('attribute', 'aZ09') == 'deployment_host' && empty($user->admin)) {
 				accessforbidden();
 			}
 
