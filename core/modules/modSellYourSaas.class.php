@@ -786,6 +786,9 @@ class modSellYourSaas extends DolibarrModules
 			return 0;
 		}
 
+		// Keep the current request fail-closed after the migration.
+		$conf->global->STRIPE_ALLOW_LOCAL_CARD = 0;
+
 		$langs->load("sellyoursaas@sellyoursaas");
 
 		// Generate a strong secret key for magic login links if not defined yet
