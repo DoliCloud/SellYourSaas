@@ -1780,7 +1780,7 @@ if ($action == 'updateurl') {	// update URL from the tab "Domain"
 		$stringtohash = getDolGlobalString('SELLYOURSAAS_KEYFORHASH').$contract->thirdparty->email.dol_print_date($now, 'dayrfc');
 
 		$hash = dol_hash($stringtohash);
-		dol_syslog("Hash generated to allow immediate deletion: ".$hash);
+		dol_syslog("Hash generated to allow immediate deletion: ".dol_substr((string) $hash, 0, 5).'...');
 
 		// Send confirmation email
 		if ($action == 'undeploy') {
@@ -1881,7 +1881,7 @@ if ($action == 'updateurl') {	// update URL from the tab "Domain"
 		if (! $error && $action == 'undeployconfirmed') {
 			$hash = GETPOST('hash', 'none');
 
-			dol_syslog("Hash received = ".$hash.' to compare to hash of '.$stringtohash.' = '.dol_hash($stringtohash));
+			dol_syslog("Hash received = ".dol_substr((string) $hash, 0, 5).'... to compare to hash of '.dol_substr((string) $stringtohash, 0, 5).'... = '.dol_substr((string) dol_hash($stringtohash), 0, 5).'...');
 
 			if (! dol_verifyHash($stringtohash, $hash)) {
 				$error++;

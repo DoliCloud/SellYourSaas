@@ -703,7 +703,7 @@ class SellYourSaasUtils
 													}
 												}
 
-												dol_syslog('__DIRECTDOWNLOAD_URL_INVOICE__='.$substitutionarray['__DIRECTDOWNLOAD_URL_INVOICE__']);
+												dol_syslog('__DIRECTDOWNLOAD_URL_INVOICE__='.dol_substr((string) $substitutionarray['__DIRECTDOWNLOAD_URL_INVOICE__'], 0, 20).'...');
 
 												$urlforsellyoursaasaccount = getRootUrlForAccount($foundcontract);
 												if ($urlforsellyoursaasaccount) {
@@ -2392,7 +2392,7 @@ class SellYourSaasUtils
 							}
 						}
 
-						dol_syslog('__DIRECTDOWNLOAD_URL_INVOICE__='.$substitutionarray['__DIRECTDOWNLOAD_URL_INVOICE__']);
+						dol_syslog('__DIRECTDOWNLOAD_URL_INVOICE__='.dol_substr((string) $substitutionarray['__DIRECTDOWNLOAD_URL_INVOICE__'], 0, 20).'...');
 
 						$urlforsellyoursaasaccount = getRootUrlForAccount($foundcontract);
 						if ($urlforsellyoursaasaccount) {
@@ -4787,11 +4787,11 @@ class SellYourSaasUtils
 				dol_syslog("Using this MAIN_SECURITY_HASH_ALGO for __APPPASSWORDxxx__ variables : " . getDolGlobalString('MAIN_SECURITY_HASH_ALGO'));
 
 				$conf->global->MAIN_SECURITY_SALT = getDolGlobalString('SELLYOURSAAS_SALTFORPASSWORDENCRYPTION');
-				dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . getDolGlobalString('MAIN_SECURITY_SALT'));
+				dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . dol_substr((string) getDolGlobalString('MAIN_SECURITY_SALT'), 0, 5).'...');
 				$password0salted = dol_hash($password);
 				$passwordmd5salted = dol_hash($password, 'md5');
 				$passwordsha256salted = dol_hash($password, 'sha256');
-				dol_syslog("password0salted=".$password0salted." passwordmd5salted=".$passwordmd5salted." passwordsha256salted=".$passwordsha256salted, LOG_DEBUG);
+				dol_syslog("password0salted=".dol_substr((string) $password0salted, 0, 5).'...'." passwordmd5salted=".dol_substr((string) $passwordmd5salted, 0, 5).'...'." passwordsha256salted=".dol_substr((string) $passwordsha256salted, 0, 5).'...', LOG_DEBUG);
 
 				$conf->global->MAIN_SECURITY_SALT = '';
 				$password0 = dol_hash($password);	// deprecated. Depend on master setup.
@@ -5062,10 +5062,12 @@ class SellYourSaasUtils
 							$this->errors[] = $this->error;
 						} else {
 							$substitarrayforsql = array();
+							$substitarrayforsqlforlog = array();
 							foreach ($substitarray as $key => $val) {
 								$substitarrayforsql[$key] = $dbinstance->escape($val);
+								$substitarrayforsqlforlog[$key] = dol_substr((string) $substitarrayforsql[$key], 0, 5).'...';
 							}
-							dol_syslog("newsubstitarray=".join(',', $substitarrayforsql));
+							dol_syslog("newsubstitarray=".join(',', $substitarrayforsqlforlog));
 
 							$sqltoexecute = make_substitutions($tmppackage->sqlafter, $substitarrayforsql);
 
@@ -5080,7 +5082,7 @@ class SellYourSaasUtils
 							foreach ($arrayofsql as $sqltoexecuteline) {
 								$sqltoexecuteline = trim($sqltoexecuteline);
 								if ($sqltoexecuteline && (strpos($sqltoexecuteline, '--') === false || strpos($sqltoexecuteline, '--') > 0)) {
-									dol_syslog("Execute sql=".$sqltoexecuteline);
+									dol_syslog("Execute sql=".dol_substr((string) $sqltoexecuteline, 0, 5).'...');
 									$resql = $dbinstance->query($sqltoexecuteline);
 								}
 							}
@@ -5148,11 +5150,11 @@ class SellYourSaasUtils
 					dol_syslog("Using this MAIN_SECURITY_HASH_ALGO for __APPPASSWORDxxx__ variables : " . getDolGlobalString('MAIN_SECURITY_HASH_ALGO'));
 
 					$conf->global->MAIN_SECURITY_SALT = !getDolGlobalString('SELLYOURSAAS_SALTFORPASSWORDENCRYPTION') ? '' : $conf->global->SELLYOURSAAS_SALTFORPASSWORDENCRYPTION;
-					dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . getDolGlobalString('MAIN_SECURITY_SALT'));
+					dol_syslog("Using this salt for __APPPASSWORDxxxSALTED__ variables : " . dol_substr((string) getDolGlobalString('MAIN_SECURITY_SALT'), 0, 5).'...');
 					$password0salted = dol_hash($password);
 					$passwordmd5salted = dol_hash($password, 'md5');
 					$passwordsha256salted = dol_hash($password, 'sha256');
-					dol_syslog("passwordmd5salted=".$passwordmd5salted);
+					dol_syslog("passwordmd5salted=".dol_substr((string) $passwordmd5salted, 0, 5).'...');
 
 					$conf->global->MAIN_SECURITY_SALT = '';
 					dol_syslog("Using empty salt for __APPPASSWORDxxx__ variables");
@@ -5160,7 +5162,7 @@ class SellYourSaasUtils
 					$passwordmd5 = dol_hash($password, 'md5');
 					$passwordsha256 = dol_hash($password, 'sha256');
 					$passwordpassword_hash = dol_hash($password, 'password_hash');
-					dol_syslog("passwordmd5=".$passwordmd5);
+					dol_syslog("passwordmd5=".dol_substr((string) $passwordmd5, 0, 5).'...');
 
 					$conf->global->MAIN_SECURITY_SALT = $savsalt;
 					$conf->global->MAIN_SECURITY_HASH_ALGO = $savhashalgo;
@@ -5247,7 +5249,7 @@ class SellYourSaasUtils
 						} else {
 							$sqlformula = trim($sqlformula);
 
-							dol_syslog("Execute sql=".$sqlformula);
+							dol_syslog("Execute sql=".dol_substr((string) $sqlformula, 0, 5).'...');
 
 							$resql = $dbinstance->query($sqlformula);
 							if ($resql) {
@@ -5325,7 +5327,7 @@ class SellYourSaasUtils
 							}
 
 							if ($connection) {
-								dol_syslog("Get resource BASH ".$bashformula);
+								dol_syslog("Get resource BASH ".dol_substr((string) $bashformula, 0, 5).'...');
 
 								$respass = @ssh2_auth_password($connection, $contract->array_options['options_username_os'], $contract->array_options['options_password_os']);
 								if ($respass) {
