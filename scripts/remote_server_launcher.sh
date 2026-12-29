@@ -43,6 +43,15 @@ if [ "$(id -u)" != "0" ]; then
    exit 1
 fi
 
+# The agent log can contain sensitive data (instance names, source IPs). Create it with restrictive
+# permissions before any write, so this script never leaves it world-readable before the agent
+# itself chmods it (see GHSA-vwrv-g2vh-6vw2).
+umask 077
+if [ "x$1" == "xstart" ] || [ "x$1" == "xstop" ]; then
+	touch /var/log/remote_server.log
+	chmod 600 /var/log/remote_server.log
+fi
+
 remoteserverlistenip=`grep '^remoteserverlistenip=' /etc/sellyoursaas.conf | cut -d '=' -f 2`
 if [[ "x$remoteserverlistenip" == "x" ]]; then
 	remoteserverlistenip="0.0.0.0"

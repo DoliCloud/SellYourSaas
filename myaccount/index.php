@@ -2230,7 +2230,7 @@ if ($action == 'updateurl') {	// update URL from the tab "Domain"
 	}
 	if (!$error) {
 		$otherid = sellyoursaasCheckCustomUrlAlreadyUsed($db, $custom_url, $contractid);
-		if ($otherid > 0) {
+		if ($otherid != 0) {
 			setEventMessages($langs->trans("ErrorCustomUrlAlreadyUsed", $custom_url), null, 'errors');
 			$error++;
 		}

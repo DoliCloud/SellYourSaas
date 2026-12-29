@@ -882,6 +882,16 @@ if (file_exists($sourcedir.'/htdocs/conf/conf.php')) {
 		$value_of_dolibarr_main_instance_unique_id = $value_of_dolibarr_main_cookie_cryptkey;
 	}
 
+	// Security: Values read from the instance conf.php are injected into the ssh command built below,
+	// that is executed with shell escaping disabled. Such values are generated as alphanumeric strings
+	// only (with getRandomPassword(), bin2hex() or md5()), so we abort the move if one of them contains
+	// any other character, to prevent an OS command injection from a tampered conf.php.
+	if ((!empty($value_of_dolibarr_main_instance_unique_id) && !preg_match('/^[A-Za-z0-9]+$/', $value_of_dolibarr_main_instance_unique_id))
+		|| (!empty($value_of_dolibarr_main_dol_cryptkey) && !preg_match('/^[A-Za-z0-9]+$/', $value_of_dolibarr_main_dol_cryptkey))) {
+		print "Error: Value of dolibarr_main_instance_unique_id or dolibarr_main_dol_cryptkey read from ".$sourcedir."/htdocs/conf/conf.php contains non alphanumeric characters. Move aborted for security reason.\n";
+		exit(-1);
+	}
+
 	if (empty($nointeractive)) {
 		print "Press ENTER to continue by running the ssh command to update the dolibarr_main_instance_unique_id and dolibarr_main_dol_cryptkey on remote target host...\n";
 		$input = trim(fgets(STDIN));

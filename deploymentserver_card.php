@@ -186,6 +186,13 @@ if (empty($reshook)) {
 
 	$triggermodname = 'SELLYOURSAAS_DEPLOYMENTSERVER_MODIFY'; // Name of trigger action code to execute when we modify record
 
+	// The stored server signature key is never echoed back into the create/edit forms (GHSA-ppc4-fcf8-jfqq).
+	// On update, an empty submitted value means "keep the current key": we discard it from the submitted
+	// data so the core include below does not overwrite the stored key with an empty value.
+	if ($action == 'update' && GETPOSTISSET('serversignaturekey') && GETPOST('serversignaturekey', 'alphanohtml') === '') {
+		unset($_POST['serversignaturekey'], $_GET['serversignaturekey']);
+	}
+
 	// Actions cancel, add, update, update_extras, confirm_validate, confirm_delete, confirm_deleteline, confirm_clone, confirm_close, confirm_setdraft, confirm_reopen
 	include DOL_DOCUMENT_ROOT.'/core/actions_addupdatedelete.inc.php';
 
@@ -304,8 +311,8 @@ if ($action == 'create') {
 	print '</td></tr>';
 	*/
 
-	// ServerSignatureKey
-	$value = GETPOSTISSET('serversignaturekey') ? GETPOST('serversignaturekey') : $object->serversignaturekey;
+	// ServerSignatureKey - Never echo the stored key back into the form (GHSA-ppc4-fcf8-jfqq), leave the field empty
+	$value = GETPOSTISSET('serversignaturekey') ? GETPOST('serversignaturekey') : '';
 	print '<tr><td>'.$langs->trans("ServerSignatureKey").'</td><td><input class="minwidth300 maxwidth400 widthcentpercentminusx" maxlength="128" type="text" id="serversignaturekey" name="serversignaturekey" value="'.dol_escape_htmltag($value).'" autocomplete="new-serversignaturekey">';
 	if (!empty($conf->use_javascript_ajax)) {
 		print img_picto($langs->trans('Generate'), 'refresh', 'id="generate_token" class="linkobject paddingleft"');
@@ -358,8 +365,8 @@ if (($id || $ref) && $action == 'edit') {
 	print '</td></tr>';
 	*/
 
-	// ServerSignatureKey
-	$value = GETPOSTISSET('serversignaturekey') ? GETPOST('serversignaturekey') : $object->serversignaturekey;
+	// ServerSignatureKey - Never echo the stored key back into the form (GHSA-ppc4-fcf8-jfqq), leave the field empty
+	$value = GETPOSTISSET('serversignaturekey') ? GETPOST('serversignaturekey') : '';
 	print '<tr><td>'.$langs->trans("ServerSignatureKey").'</td><td><input class="minwidth300 maxwidth400 widthcentpercentminusx" maxlength="128" type="text" id="serversignaturekey" name="serversignaturekey" value="'.dol_escape_htmltag($value).'" autocomplete="new-serversignaturekey">';
 	if (!empty($conf->use_javascript_ajax)) {
 		print img_picto($langs->trans('Generate'), 'refresh', 'id="generate_token" class="linkobject paddingleft"');
