@@ -341,30 +341,9 @@ if ($sellyoursaassupporturl) {
 		print '<input type="hidden" name="contractid" value="'.$tmpcontractid.'">';
 		print '<input type="hidden" name="supportchannel" value="'.GETPOST('supportchannel', 'alpha').'">';
 
-		$sellyoursaasemail = getDolGlobalString('SELLYOURSAAS_MAIN_EMAIL');
-		if (! empty($mythirdpartyaccount->array_options['options_domain_registration_page'])
-		&& $mythirdpartyaccount->array_options['options_domain_registration_page'] != getDolGlobalString('SELLYOURSAAS_MAIN_DOMAIN_NAME')) {
-			$newnamekey = 'SELLYOURSAAS_MAIN_EMAIL_FORDOMAIN-'.$mythirdpartyaccount->array_options['options_domain_registration_page'];
-			if (getDolGlobalString($newnamekey)) {
-				$sellyoursaasemail = getDolGlobalString($newnamekey);
-			}
-		}
-
-		if (getDolGlobalString('SELLYOURSAAS_MAIN_EMAIL_PREMIUM') && preg_match('/high/', GETPOST('supportchannel', 'alpha'))) {
-			// We must use the priority email
-			$sellyoursaasemail = getDolGlobalString('SELLYOURSAAS_MAIN_EMAIL_PREMIUM');
-			if (! empty($mythirdpartyaccount->array_options['options_domain_registration_page'])
-			&& $mythirdpartyaccount->array_options['options_domain_registration_page'] != getDolGlobalString('SELLYOURSAAS_MAIN_DOMAIN_NAME')) {
-				$newnamekey = 'SELLYOURSAAS_MAIN_EMAIL_PREMIUM_FORDOMAIN-'.$mythirdpartyaccount->array_options['options_domain_registration_page'];
-				if (getDolGlobalString($newnamekey)) {
-					$sellyoursaasemail = getDolGlobalString($newnamekey);
-				}
-			}
-		}
+		// The recipient is determined server-side in myaccount/index.php.
 
 		$subject = (GETPOST('subject', 'none') ? GETPOST('subject', 'none') : '');
-
-		print '<input type="hidden" name="to" value="'.$sellyoursaasemail.'">';
 
 		// Combobox for Group of ticket
 		$formticket = new FormTicket($db);
