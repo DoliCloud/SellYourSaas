@@ -4851,7 +4851,8 @@ class SellYourSaasUtils
 
 
 				$dirfortmpfiles = DOL_DATA_ROOT.'/sellyoursaas/temp';
-				dol_mkdir($dirfortmpfiles, '', '0775');
+				dol_mkdir($dirfortmpfiles, '', '0700');
+				dolChmod($dirfortmpfiles, '0700');  // Enforce private permissions when the directory already exists.
 				$tmppackage->srcconffile1 = $dirfortmpfiles.'/conf.php.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
 				$tmppackage->srccronfile  = $dirfortmpfiles.'/cron.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
 				$tmppackage->srccliafter  = $dirfortmpfiles.'/cliafter.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
@@ -4895,7 +4896,7 @@ class SellYourSaasUtils
 					if ($tmppackage->srcconffile1 && $conffile) {
 						dol_delete_file($tmppackage->srcconffile1, 0, 1, 0, null, false, 0);
 						$result = file_put_contents($tmppackage->srcconffile1, str_replace("\r", '', $conffile));
-						@chmod($tmppackage->srcconffile1, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($tmppackage->srcconffile1, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No conf file to create or no content");
 					}
@@ -4904,7 +4905,7 @@ class SellYourSaasUtils
 					if ($tmppackage->srccronfile && $cronfile) {
 						dol_delete_file($tmppackage->srccronfile, 0, 1, 0, null, false, 0);
 						$result = file_put_contents($tmppackage->srccronfile, str_replace("\r", '', $cronfile)."\n");  // A cron file must have at least one new line before end of file
-						@chmod($tmppackage->srccronfile, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($tmppackage->srccronfile, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cron file to create or no content");
 					}
@@ -4915,7 +4916,7 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafter, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafter, str_replace("\r", '', $cliafter));
-						@chmod($tmppackage->srccliafter, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($tmppackage->srccliafter, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli after file to create or no content");
 					}
@@ -4926,7 +4927,7 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafterpaid, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafterpaid, str_replace("\r", '', $cliafterpaid));
-						@chmod($tmppackage->srccliafterpaid, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($tmppackage->srccliafterpaid, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli afterpaid file to create or no content");
 					}
@@ -4937,7 +4938,7 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafterdeployoption, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafterdeployoption, str_replace("\r", '', $cliafterdeployoption));
-						@chmod($tmppackage->srccliafterdeployoption, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($tmppackage->srccliafterdeployoption, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli cliafterdeployoption file to create or no content");
 					}
@@ -4953,7 +4954,7 @@ class SellYourSaasUtils
 							$strlistfile .= $arr["fullname"]."\n";
 						}
 						$result = file_put_contents($metadatadeploy, $strlistfile);
-						@chmod($metadatadeploy, 0664);  // so user/group has "rw" ('admin' can delete if owner/group is 'admin' or 'www-data', 'root' can also read using nfs)
+						dolChmod($metadatadeploy, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No meta data file to creaaaate or no content ");
 					}
