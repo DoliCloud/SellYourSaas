@@ -413,6 +413,12 @@ class ActionsSellyoursaas
 		}
 
 		if (in_array($parameters['currentcontext'], array('contractcard'))) {
+			$arrayofprotectedactions = array('deploy', 'deployall', 'confirm_undeploy', 'confirm_changecustomer', 'refresh', 'refreshmetrics', 'refreshfilesonly',
+				'recreateauthorizedkeys', 'deletelock', 'recreatelock', 'unsuspend', 'suspendmaintenance', 'reset_einvoicingconf');
+			if (in_array($action, $arrayofprotectedactions) && ! $user->hasRight('sellyoursaas', 'write')) {
+				accessforbidden();
+			}
+
 			if ($action == 'deploy' || $action == 'deployall') {
 				$db->begin();
 
@@ -797,6 +803,10 @@ class ActionsSellyoursaas
 
 		// Action when we click on "Pay all pending invoices" on a credit card line
 		if (in_array($parameters['currentcontext'], array('thirdpartybancard')) && $action == 'sellyoursaastakepayment' && GETPOST('companymodeid', 'int') > 0) {
+			if (! $user->hasRight('sellyoursaas', 'write')) {
+				accessforbidden();
+			}
+
 			// Define environment of payment modes
 			$servicestatusstripe = 0;
 			if (! empty($conf->stripe->enabled)) {
@@ -815,6 +825,10 @@ class ActionsSellyoursaas
 			include_once DOL_DOCUMENT_ROOT.'/societe/class/companypaymentmode.class.php';
 			$companypaymentmode = new CompanyPaymentMode($db);
 			$companypaymentmode->fetch(GETPOSTINT('companymodeid'));     // Read into llx_societe_rib
+
+			if ($companypaymentmode->id > 0 && (int) $companypaymentmode->fk_soc !== (int) $object->id) {
+				accessforbidden($langs->trans('ErrorRecordNotFound'));
+			}
 
 			if ($companypaymentmode->id > 0) {
 				$result = $sellyoursaasutils->doTakePaymentStripeForThirdparty($service, $servicestatusstripe, $object->id, $companypaymentmode, null, 0, 1, 1);
@@ -850,10 +864,10 @@ class ActionsSellyoursaas
 	 */
 	public function addMoreMassActions($parameters, &$action, $hookmanager)
 	{
-		global $langs;
+		global $langs, $user;
 		$langs->load("sellyoursaas@sellyoursaas");
 
-		if ($parameters['currentcontext'] == 'contractlist') {
+		if ($parameters['currentcontext'] == 'contractlist' && $user->hasRight('sellyoursaas', 'write')) {
 			$label = img_picto('', 'fa-book-dead', 'class="pictofixedwidth"').$langs->trans("MarkAsSpamAndClose");
 			$this->resprints = '<option value="markasspamandclose" data-html="' . dol_escape_htmltag($label) . '">' . $label . '</option>';
 
@@ -884,6 +898,10 @@ class ActionsSellyoursaas
 		$toselect = $parameters['toselect'];
 
 		if (in_array($parameters['currentcontext'], array('contractlist'))) {
+			if (in_array($parameters['massaction'], array('undeploy', 'markasspamandclose')) && ! $user->hasRight('sellyoursaas', 'write')) {
+				accessforbidden();
+			}
+
 			if ($parameters['massaction'] == 'undeploy') {
 				//$db->begin();
 				if (!$error) {
@@ -1475,7 +1493,7 @@ class ActionsSellyoursaas
 	 */
 	public function printFieldListValue($parameters, &$object)
 	{
-		global $conf, $langs;
+		global $conf, $langs, $user;
 		global $db;
 		global $contextpage;
 
@@ -1537,7 +1555,7 @@ class ActionsSellyoursaas
 
 		if ($parameters['currentcontext'] == 'thirdpartybancard') {
 			print '<td class="center">';
-			if (! empty($parameters['obj']->rowid) && $parameters['linetype'] == 'stripecard') {
+			if (! empty($parameters['obj']->rowid) && $parameters['linetype'] == 'stripecard' && $user->hasRight('sellyoursaas', 'write')) {
 				$langs->load("sellyoursaas@sellyoursaas");
 				print '<a class="sellyoursaastakepayment" href="'.$_SERVER["PHP_SELF"].'?socid='.((int) $object->id).'&action=sellyoursaastakepayment&token='.newToken().'&companymodeid='.((int) $parameters['obj']->rowid).'">'.$langs->trans("PayBalance").'</a>';
 			}

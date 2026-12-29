@@ -109,19 +109,21 @@ $result = restrictedArea($user, 'sellyoursaas', 0, '', '');
  *	Actions
  */
 
+// Security check - Actions need write permission
+$arrayofprotectedactions = array('addauthorizedkey', 'delauthorizedkey', 'addinstalllock', 'delinstalllock', 'addinstallmoduleslock', 'delinstallmoduleslock',
+	'addupgradeunlock', 'delupgradeunlock', 'markasspamandclose', 'addspamtracker', 'removespamtracker', 'confirm_upgradeinstance',
+	'deploy', 'deployall', 'confirm_undeploy', 'confirm_changecustomer', 'refresh', 'refreshmetrics', 'refreshfilesonly', 'recreateauthorizedkeys',
+	'deletelock', 'recreatelock', 'unsuspend', 'suspendmaintenance', 'reset_einvoicingconf');
+if (in_array($action, $arrayofprotectedactions) && ! $user->hasRight('sellyoursaas', 'write')) {
+	setEventMessages($langs->trans("NotEnoughPermissions"), null, 'errors');
+	$action = 'view';
+}
+
 // Call actions in hook like 'refresh', 'refreshmetrics', 'refreshfilesonly', 'recreateauthorizedkeys', 'recreatelocks', ...
 $parameters=array('id'=>$id);
 $reshook=$hookmanager->executeHooks('doActions', $parameters, $object, $action);    // Note that $action and $object may have been modified by some hooks
 if ($reshook < 0) {
 	setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
-}
-
-// Security check - Actions need write permission
-$arrayofprotectedactions = array('addauthorizedkey', 'delauthorizedkey', 'addinstalllock', 'delinstalllock', 'addinstallmoduleslock', 'delinstallmoduleslock',
-	'addupgradeunlock', 'delupgradeunlock', 'markasspamandclose', 'addspamtracker', 'removespamtracker', 'confirm_upgradeinstance');
-if (in_array($action, $arrayofprotectedactions) && ! $user->hasRight('sellyoursaas', 'write')) {
-	setEventMessages($langs->trans("NotEnoughPermissions"), null, 'errors');
-	$action = 'view';
 }
 
 if (empty($reshook)) {
