@@ -121,6 +121,30 @@ class box_sellyoursaas_backup_errors extends ModeleBoxes
 				$this->db->free($resql);
 			}
 
+			// Number of deployments in error: still 'processing' after the max delay (same rule as in myaccount/register_instance.php)
+			$maxdelayfordeployment = getDolGlobalInt('SELLYOURSAAS_MAXDELAYFORDEPLOYMENTINPROGRESS', 3600);
+			if ($maxdelayfordeployment <= 0) {
+				$maxdelayfordeployment = 3600;
+			}
+			$nbdeploymenterror = 0;
+			$sql = "SELECT COUNT(c.rowid) as nb";
+			$sql .= " FROM ".$this->db->prefix()."contrat as c, ".$this->db->prefix()."contrat_extrafields as ce";
+			$sql .= " WHERE ce.fk_object = c.rowid";
+			$sql .= " AND c.entity IN (".getEntity('contract').")";
+			$sql .= " AND ce.deployment_status = 'processing'";
+			$sql .= " AND (ce.deployment_date_start IS NULL OR ce.deployment_date_start < '".$this->db->idate(dol_now() - $maxdelayfordeployment)."')";
+
+			$resql = $this->db->query($sql);
+			if ($resql) {
+				$obj = $this->db->fetch_object($resql);
+				if ($obj) {
+					$nbdeploymenterror = (int) $obj->nb;
+				}
+			} else {
+				$error++;
+			}
+			$this->db->free($resql);
+
 			$nbpendingreseller = 0;
 			$sql = "SELECT COUNT(s.rowid) as nb";
 			$sql .= " FROM ".$this->db->prefix()."societe as s, ".$this->db->prefix()."societe_extrafields as se";
@@ -216,7 +240,7 @@ class box_sellyoursaas_backup_errors extends ModeleBoxes
 				$line = 0;
 				$this->info_box_contents[$line][] = array(
 					'td' => 'width="16"',
-					'url' => DOL_URL_ROOT."contrat/list.php?search_options_latestbackup_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackup_date&sortorder=asc",
+					'url' => DOL_URL_ROOT."/contrat/list.php?search_options_latestbackup_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackup_date&sortorder=asc",
 					'logo' => 'contract',
 					'tooltip' => $langs->trans("NbPersistentErrorLocalBackup"),
 				);
@@ -228,7 +252,7 @@ class box_sellyoursaas_backup_errors extends ModeleBoxes
 				$this->info_box_contents[$line][] = array(
 					'td' => 'class="right"',
 					'text' => $textbackup,
-					'url' =>  DOL_URL_ROOT."contrat/list.php?search_options_latestbackup_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackup_date&sortorder=asc",
+					'url' =>  DOL_URL_ROOT."/contrat/list.php?search_options_latestbackup_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackup_date&sortorder=asc",
 					'tooltip' => $langs->trans("NbPersistentErrorLocalBackup"),
 				);
 
@@ -242,7 +266,7 @@ class box_sellyoursaas_backup_errors extends ModeleBoxes
 				$line++;
 				$this->info_box_contents[$line][] = array(
 					'td' => 'width="16"',
-					'url' => DOL_URL_ROOT."contrat/list.php?search_options_latestbackupremote_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackupremote_date&sortorder=asc",
+					'url' => DOL_URL_ROOT."/contrat/list.php?search_options_latestbackupremote_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackupremote_date&sortorder=asc",
 					'logo' => 'contract',
 					'tooltip' => $langs->trans("NbPersistentErrorRemoteBackup"),
 				);
@@ -254,8 +278,35 @@ class box_sellyoursaas_backup_errors extends ModeleBoxes
 				$this->info_box_contents[$line][] = array(
 					'td' => 'class="right"',
 					'text' => $textremotebackup,
-					'url' =>  DOL_URL_ROOT."contrat/list.php?search_options_latestbackupremote_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackupremote_date&sortorder=asc",
+					'url' =>  DOL_URL_ROOT."/contrat/list.php?search_options_latestbackupremote_status=KO&search_options_deployment_status=processing%2Cdone&sortfield=ef.latestbackupremote_date&sortorder=asc",
 					'tooltip' => $langs->trans("NbPersistentErrorRemoteBackup"),
+				);
+
+				// Line for information on deployments in error
+				$textdeploymenterror = "";
+				if (!$nbdeploymenterror) {
+					$textdeploymenterror .= '<div class="badge badge-status4 nounderline">'.$nbdeploymenterror.'</div>';
+				} else {
+					$textdeploymenterror .= '<div class="badge badge-danger nounderlineimp"><i class="fa fa-exclamation-triangle"></i> '.$nbdeploymenterror.'</div>';
+				}
+				$urldeploymenterror = DOL_URL_ROOT."/contrat/list.php?search_options_deployment_status[]=processing&sortfield=ef.deployment_date_start&sortorder=asc";
+				$line++;
+				$this->info_box_contents[$line][] = array(
+					'td' => 'width="16"',
+					'url' => $urldeploymenterror,
+					'logo' => 'contract',
+					'tooltip' => $langs->trans("NbOfDeploymentsInErrorDesc", (string) round($maxdelayfordeployment / 60)),
+				);
+				$this->info_box_contents[$line][] = array(
+					'td' => '',
+					'text' => $langs->trans("NbOfDeploymentsInError"),
+					'tooltip' => $langs->trans("NbOfDeploymentsInErrorDesc", (string) round($maxdelayfordeployment / 60)),
+				);
+				$this->info_box_contents[$line][] = array(
+					'td' => 'class="right"',
+					'text' => $textdeploymenterror,
+					'url' => $urldeploymenterror,
+					'tooltip' => $langs->trans("NbOfDeploymentsInErrorDesc", (string) round($maxdelayfordeployment / 60)),
 				);
 
 				// Line for information on pending reseller

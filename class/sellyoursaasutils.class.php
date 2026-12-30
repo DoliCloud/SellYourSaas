@@ -4877,8 +4877,8 @@ class SellYourSaasUtils
 
 
 				$dirfortmpfiles = DOL_DATA_ROOT.'/sellyoursaas/temp';
-				dol_mkdir($dirfortmpfiles, '', '0700');
-				dolChmod($dirfortmpfiles, '0700');  // Enforce private permissions when the directory already exists.
+				dol_mkdir($dirfortmpfiles, '', '0770');
+				dolChmod($dirfortmpfiles, '0770');  // No access for others. Group is required: dir is owned by 'admin' but web server ('www-data') must write into it.
 				$tmppackage->srcconffile1 = $dirfortmpfiles.'/conf.php.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
 				$tmppackage->srccronfile  = $dirfortmpfiles.'/cron.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
 				$tmppackage->srccliafter  = $dirfortmpfiles.'/cliafter.'.$sldAndSubdomain.'.'.$domainname.'.tmp';
@@ -4917,11 +4917,15 @@ class SellYourSaasUtils
 				}
 
 				// Prepare the script or txt files
+				$filesinerror = array();
 				if ($remoteaction != "migrate" && $remoteaction != "upgrade") {
 					dol_syslog("Create conf file ".$tmppackage->srcconffile1);
 					if ($tmppackage->srcconffile1 && $conffile) {
 						dol_delete_file($tmppackage->srcconffile1, 0, 1, 0, null, false, 0);
 						$result = file_put_contents($tmppackage->srcconffile1, str_replace("\r", '', $conffile));
+						if ($result === false) {
+							$filesinerror[] = $tmppackage->srcconffile1;
+						}
 						dolChmod($tmppackage->srcconffile1, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No conf file to create or no content");
@@ -4931,6 +4935,9 @@ class SellYourSaasUtils
 					if ($tmppackage->srccronfile && $cronfile) {
 						dol_delete_file($tmppackage->srccronfile, 0, 1, 0, null, false, 0);
 						$result = file_put_contents($tmppackage->srccronfile, str_replace("\r", '', $cronfile)."\n");  // A cron file must have at least one new line before end of file
+						if ($result === false) {
+							$filesinerror[] = $tmppackage->srccronfile;
+						}
 						dolChmod($tmppackage->srccronfile, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cron file to create or no content");
@@ -4942,6 +4949,9 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafter, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafter, str_replace("\r", '', $cliafter));
+						if ($result === false) {
+							$filesinerror[] = $tmppackage->srccliafter;
+						}
 						dolChmod($tmppackage->srccliafter, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli after file to create or no content");
@@ -4953,6 +4963,9 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafterpaid, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafterpaid, str_replace("\r", '', $cliafterpaid));
+						if ($result === false) {
+							$filesinerror[] = $tmppackage->srccliafterpaid;
+						}
 						dolChmod($tmppackage->srccliafterpaid, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli afterpaid file to create or no content");
@@ -4964,11 +4977,26 @@ class SellYourSaasUtils
 						dol_delete_file($tmppackage->srccliafterdeployoption, 0, 1, 0, null, false, 0);
 
 						$result = file_put_contents($tmppackage->srccliafterdeployoption, str_replace("\r", '', $cliafterdeployoption));
+						if ($result === false) {
+							$filesinerror[] = $tmppackage->srccliafterdeployoption;
+						}
 						dolChmod($tmppackage->srccliafterdeployoption, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No cli cliafterdeployoption file to create or no content");
 					}
 				}
+
+				// Stop here if a file can't be written. The remote agent ignores missing files, so it would deploy an incomplete instance.
+				if (count($filesinerror)) {
+					$error++;
+					$langs->load("errors");
+					foreach ($filesinerror as $fileinerror) {
+						dol_syslog("Failed to write file ".$fileinerror.". Check owner and permissions of directory ".$dirfortmpfiles, LOG_ERR);
+						$this->errors[] = $langs->trans("ErrorFailToCreateFile", basename($fileinerror));	// No full path, message is visible by the customer
+					}
+					break;
+				}
+
 				if (in_array($remoteaction, array("deploy", "deployall"))) {
 					dol_syslog("Create meta file ".$tmppackage->datafile1."/sellyoursaas.deploy.meta");
 					$metadatadeploy = $tmppackage->datafile1."/.sellyoursaas.deploy.meta";
@@ -4980,6 +5008,10 @@ class SellYourSaasUtils
 							$strlistfile .= $arr["fullname"]."\n";
 						}
 						$result = file_put_contents($metadatadeploy, $strlistfile);
+						if ($result === false) {
+							// Not blocking: dir may exist on deployment server only (SELLYOURSAAS_FORCE_DOL_DATA_ROOT) and agent has a fallback on *.sql
+							dol_syslog("Failed to write file ".$metadatadeploy, LOG_WARNING);
+						}
 						dolChmod($metadatadeploy, '0600');  // Restrict temporary files to the owner.
 					} else {
 						dol_syslog("No meta data file to creaaaate or no content ");
