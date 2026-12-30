@@ -90,6 +90,8 @@ if [[ "x$masterserver" == "x1" ]]; then
 	chmod -R ug+rw /home/admin/wwwroot/dolibarr_documents/sellyoursaas/git
 	chmod -R ug+rw /home/admin/wwwroot/dolibarr_documents/sellyoursaas/packages
 	chmod -R ug+rw /home/admin/wwwroot/dolibarr_documents/sellyoursaas/temp
+	# No access for others (files contain passwords)
+	chmod o-rwx /home/admin/wwwroot/dolibarr_documents/sellyoursaas/temp
 	chmod -R ug+rw /home/admin/wwwroot/dolibarr_documents/sellyoursaas/crt
 fi
 
