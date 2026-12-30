@@ -5100,7 +5100,9 @@ class SellYourSaasUtils
 					if (! $error) {
 						$urltoget = $remoteactionprotocol.'://'.$serverdeployment.':'.$remoteactionport.'/'.$remoteaction;
 						include_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
-						$retarray = getURLContent($urltoget, 'POSTALREADYFORMATED', $requestbody, 0, $requestheaders, array('http', 'https'), 2);   // Timeout is defined before into $conf->global->MAIN_USE_RESPONSE_TIMEOUT
+						// -1=Auto (certificate is checked in production), 0=No check (when the self-signed certificate of the TLS proxy is not trusted by the master)
+						$sslverifypeer = (getDolGlobalInt('SELLYOURSAAS_REMOTE_ACTION_DISABLE_VERIFYPEER') ? 0 : -1);
+						$retarray = getURLContent($urltoget, 'POSTALREADYFORMATED', $requestbody, 0, $requestheaders, array('http', 'https'), 2, $sslverifypeer);   // Timeout is defined before into $conf->global->MAIN_USE_RESPONSE_TIMEOUT
 
 						if (!empty($retarray['curl_error_no']) || $retarray['http_code'] != 200) {
 							$error++;

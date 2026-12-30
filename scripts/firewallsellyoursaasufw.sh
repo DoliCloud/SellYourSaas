@@ -67,6 +67,10 @@ ufw allow out $port_ssh/tcp	comment "SSH servers"
 ufw allow out 80/tcp comment "HTTP servers"
 ufw allow out 8080/tcp comment "HTTP alternative servers"
 ufw allow out 443/tcp comment "HTTP servers (crypted)"
+# HTTPS port of the deployment agents (Caddy proxy), called by the master only
+if [[ "x$masterserver" != "x0" ]]; then
+	ufw allow out 8443/tcp comment "SellYourSaas deployment agents (crypted)"
+fi
 # Mysql/Mariadb
 ufw allow out 3306/tcp comment "Mysql servers"
 # Send Mail
@@ -143,7 +147,7 @@ if [[ "x$masterserver" == "x2" || "x$instanceserver" == "x2"  || "x$webserver" =
 			ufw allow from $line to any port $port_ssh proto tcp
 		done
 	done
-	
+
 	# Allow SSH to myself (for example this is required with Scaleway)
 	if [[ "x$ipserverdeployment" != "x" && "x$instanceserver" != "x" && "x$instanceserver" != "x0" ]]; then
 		echo Allow SSH to the restricted ip of deployment server $ipserverdeployment
@@ -154,7 +158,7 @@ fi
 if [[ "x$atleastoneipfound" == "x1" ]]; then
 	echo Disallow In access for SSH to everybody
 	ufw delete allow in $port_ssh/tcp
-else 
+else
 	echo Allow In access with SSH to everybody
 	ufw allow in $port_ssh/tcp comment "SSH Server"
 fi
@@ -192,7 +196,7 @@ if [[ "x$masterserver" == "x2" || "x$instanceserver" == "x2" || "x$webserver" ==
 			ufw allow from $line to any port 3306 proto tcp
 		done
 	done
-	
+
 	# Allow MySQL to myself (for example this is required with Scaleway)
 	if [[ "x$ipserverdeployment" != "x" && "x$instanceserver" != "x" && "x$instanceserver" != "x0" ]]; then
 		echo Allow MySQL to the restricted ip $ipserverdeployment
@@ -203,7 +207,7 @@ fi
 if [[ "x$atleastoneipfound" == "x1" ]]; then
 	echo Disallow In access for Mysql to everybody
 	ufw delete allow in 3306/tcp
-else 
+else
 	echo Allow In access with Mysql to everybody
 	ufw allow in 3306/tcp comment "Mysql in access for everybody"
 fi
@@ -236,10 +240,10 @@ fi
 # To accept remote action on port SSH, MySql and 8080
 if [[ "x$allowed_hosts" != "x" ]]; then
 	echo Process allowed_host=$allowed_hosts to accept remote call on 8080
-  	#ufw delete allow in 8080/tcp # disabled to avoid deletion of rules for othe ports
-    #ufw delete allow in 3306/tcp # 
+  	#ufw delete allow in 8080/tcp # disabled to avoid deletion of rules for other ports
+    #ufw delete allow in 3306/tcp #
 	ufw delete allow in 8080/tcp
-  
+
 	for ipsrc in `echo $allowed_hosts | tr "," "\n"`
 	do
 		echo Process ip $ipsrc - Allow remote actions requests on port $port_ssh, 3306 and 8080 from this ip
@@ -247,11 +251,22 @@ if [[ "x$allowed_hosts" != "x" ]]; then
 		ufw allow from $ipsrc to any port 3306 proto tcp
 		ufw allow from $ipsrc to any port 8080 proto tcp
 	done
+
+	# HTTPS port of the deployment agent (Caddy proxy), on deployment servers only
+	ufw delete allow in 8443/tcp
+	if [[ "x$instanceserver" != "x0" ]]; then
+		for ipsrc in `echo $allowed_hosts | tr "," "\n"`
+		do
+			echo Process ip $ipsrc - Allow remote actions requests on port 8443 from this ip
+			ufw allow from $ipsrc to any port 8443 proto tcp
+		done
+	fi
 else
 	echo No entry allowed_host found in /etc/sellyoursaas.conf, so no remote action can be requested to this server.
-  	#ufw delete allow in 8080/tcp # disabled to avoid deletion of rules for othe ports
-    #ufw delete allow in 3306/tcp # 	
+  	#ufw delete allow in 8080/tcp # disabled to avoid deletion of rules for other ports
+    #ufw delete allow in 3306/tcp #
     ufw delete allow in 8080/tcp
+    ufw delete allow in 8443/tcp
 fi
 
 # At end, after all allow
@@ -264,8 +279,8 @@ ufw reload
 
 # Note: to enabled including --log-uid, we must insert rule directly in iptables
 # When you have log with UID inside, you can try to find process for this UID with
-# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled )  |  grep uid:XXX 
-# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled ) dst [$smtpipcalled]  |  grep uid:XXX 
+# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled )  |  grep uid:XXX
+# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled ) dst [$smtpipcalled]  |  grep uid:XXX
 # We add rule only if not already found
 iptables -n --line-numbers -L OUTPUT | grep 'ALLOW SELLYOURSAAS' > /dev/null
 if [ "x$?" == "x1" ]; then
@@ -280,7 +295,7 @@ fi
 
 # Note: To enable log with uid on blocking access, you can enable this.
 # When you have log with UID inside, you can try to find process for this UID with
-# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled )  |  grep uid:XXX 
+# ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled )  |  grep uid:XXX
 # ss -e -H -p -t state all '( sport = $smtpportcaller and dport = $smtpportcalled ) dst [$smtpipcalled]  |  grep uid:XXX
 if [ "x$addloguidonufwblock" == "x1" ]; then
 	# TODO Disable log instructions added by ufw to avoid duplicate logs
@@ -306,10 +321,10 @@ $0 status
 	;;
 
   stop)
-    
+
     echo "Stopping firewall rules"
 
-ufw disable 	
+ufw disable
 
     exit 0
     ;;

@@ -1264,6 +1264,71 @@ Then launch and enable the firewall
 ---------------
 
 
+=== Call of the deployment agents in HTTPS ===
+
+The master calls the agent of each deployment server in HTTPS on port 8443. On the deployment servers, this port is managed by Caddy, that forwards the requests to the agent on port 8080.
+The master refuses to call a remote agent in plain HTTP because the requests contain passwords.
+
+* First, install Caddy on *all* the deployment servers. See chapter "Installation of Caddy (HTTPS proxy for the deployment agent)" in the *Documentation SellYourSaas - Deployment Servers*.
+
+* On the *Master*, launch the firewall script again if it was launched with an older version, to allow the outgoing port 8443
+
+[source,bash]
+---------------
+/home/admin/wwwroot/dolibarr_sellyoursaas/scripts/firewallsellyoursaasufw.sh start
+---------------
+
+* Each Caddy server signs its certificate with its own local authority, that is unknown by the master. Choose one of the 2 following solutions.
+
+*Solution 1: Trust the certificate of each deployment server (recommended)*
+
+For each deployment server, get the content of this file (readable by root only, it is a public certificate and not a private key):
+
+  /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+
+and save it on the *Master* into */usr/local/share/ca-certificates/caddy-withX.crt* (one file per deployment server, the extension must be *.crt*). Then:
+
+[source,bash]
+---------------
+update-ca-certificates
+systemctl restart apache2
+---------------
+
+If you use PHP-FPM, restart also its service.
+
+*Solution 2: Do not check the certificates of the deployment agents*
+
+There is no file to copy. Just set this constant on the *Master*, in the menu Home - Setup - Other setup:
+
+  ** SELLYOURSAAS_REMOTE_ACTION_DISABLE_VERIFYPEER = 1
+
+WARNING: The requests are still encrypted and signed, but the master no longer checks that it talks to the real deployment server. An attacker able to redirect the network traffic could read the OS and database passwords of the instances.
+Use this solution only if the master and the deployment servers communicate through a private network or a VPN.
+Do not use the Dolibarr constant MAIN_CURL_DISABLE_VERIFYPEER for this, because it disables the check for the calls to all external services.
+
+* From the *Master*, test each deployment server, with the IP declared in the tab *Deployment server* (with the solution 2, add the option *-k* to curl)
+
+[source,bash]
+---------------
+curl -i https://ip.of.deployment.server:8443/test
+---------------
+
+The expected answer is *405* with the message "Only signed POST requests are allowed". Other answers mean:
+
+  ** Certificate error: the file root.crt of this server is not installed on the master (solution 1), or the option *-k* is missing (solution 2).
+  ** Timeout: the port 8443 is blocked by a firewall.
+  ** 403: 127.0.0.1 is missing in *allowed_hosts* in */etc/sellyoursaas.conf* of the deployment server.
+  ** 502: the agent is not started on the deployment server, or not on port 8080.
+  ** 503: *signature_key* is missing or too short in */etc/sellyoursaas.conf* of the deployment server.
+
+* When the test is ok for all servers, set these constants on the *Master*, in the menu Home - Setup - Other setup:
+
+  ** SELLYOURSAAS_REMOTE_ACTION_PROTOCOL = https
+  ** SELLYOURSAAS_REMOTE_ACTION_PORT = 8443
+
+WARNING: These constants are used for all the deployment servers. A server without Caddy can't be reached anymore once they are set.
+
+
 === Installation of unix watchdog (optional) ===
 
 * Installation and activation of the Linux watchdog with configs in */etc/watchdog*
@@ -3388,6 +3453,11 @@ If the path of the "documents" directory (DOL_DATA_ROOT) is different on the dep
 
 To activate Jailkit, a chroot security system (see Jailkit configuration)
 * SELLYOURSAAS_SSH_JAILKIT_ENABLED = 1
+
+To call the deployment agents through an HTTPS proxy (see chapter "Call of the deployment agents in HTTPS")
+* SELLYOURSAAS_REMOTE_ACTION_PROTOCOL = https
+* SELLYOURSAAS_REMOTE_ACTION_PORT = 8443
+* SELLYOURSAAS_REMOTE_ACTION_DISABLE_VERIFYPEER = 1 to not check the certificate of the agents (not recommended, see the same chapter)
 
 
 === Tool for ScaleWay hosting

@@ -789,7 +789,7 @@ archivetestinstances=1
 ipserverdeployment=ip.of.deployment.server
 
 # If deployment server: IPs allowed to request a deployment
-allowed_hosts=ip.of.master.server
+allowed_hosts=ip.of.master.server,127.0.0.1
 
 # email from
 emailfrom=noreply@mysaasdomainname.com
@@ -839,8 +839,8 @@ archivedirpaid=/mnt/diskbackup/archives-paid
 # Can set the frequency of sql dump
 #backupdumpdayfrequency=1
 
-# Set remote server launcher ip (default is 0.0.0.0)
-remoteserverlistenip=0.0.0.0
+# Set remote server launcher ip (default is 0.0.0.0). Use 127.0.0.1 when the agent is behind the Caddy https proxy (recommended).
+remoteserverlistenip=127.0.0.1
 # Set remote server launcher port (default is 8080)
 remoteserverlistenport=8080
 
@@ -1263,7 +1263,7 @@ systemctl is-enabled remote_server_launcher
 systemctl status remote_server_launcher
 ---------------
 
-Note: The agent is launched on port 8080 and is waiting for master orders.
+Note: The agent is launched on port 8080 (in HTTP) and is waiting for master orders. The master calls it in HTTPS on port 8443, through the Caddy proxy (see next chapter).
 
 * To use systemd instead of initd, create a file */etc/systemd/system/remote-server-launcher.service* :
 
@@ -1311,6 +1311,89 @@ RequiresMountsFor=/mnt/example
 EOF
 systemctl daemon-reload
 ---------------
+
+
+=== Installation of Caddy (HTTPS proxy for the deployment agent) ===
+
+The deployment agent does not support HTTPS, and the master refuses to call a remote agent in plain HTTP because the requests contain passwords.
+So we install Caddy on the *Deployment* servers, as an HTTPS proxy in front of the agent:
+
+  Master --> HTTPS port 8443 (Caddy) --> HTTP port 8080 on 127.0.0.1 (agent)
+
+The port 8443 is used because the ports 80 and 443 are already used by Apache.
+
+NOTE: Caddy is not required if the master and the agent are on the same server and the IP of the deployment server is declared as 127.0.0.1.
+
+* Installation of the package on Ubuntu 24.04+ or Debian 12+
+
+[source,bash]
+---------------
+sudo apt update
+sudo apt install -y caddy
+---------------
+
+* Installation of the package on older versions (from the official Caddy repository)
+
+[source,bash]
+---------------
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update
+sudo apt install -y caddy
+---------------
+
+NOTE: Just after the installation, the service may fail to start because the default config of the package uses the port 80. This is fixed by the next step.
+
+* Installation of the config file */etc/caddy/Caddyfile*. The file is generic, there is nothing to modify in it.
+
+[source,bash]
+---------------
+cp /home/admin/wwwroot/dolibarr_sellyoursaas/etc/caddy/Caddyfile /etc/caddy/Caddyfile
+caddy validate --config /etc/caddy/Caddyfile
+systemctl enable caddy
+systemctl restart caddy
+systemctl status caddy
+---------------
+
+Once the package is installed, this file is also checked, and deployed again if it is different, by the script *scripts/desktop_install_check.sh*.
+Use *systemctl restart caddy* after a change (*reload* does not work because the admin API of Caddy is disabled for security reasons).
+
+* Stop the agent, *before* changing its listening IP
+
+[source,bash]
+---------------
+/home/admin/wwwroot/dolibarr_sellyoursaas/scripts/remote_server_launcher.sh stop
+---------------
+
+* Set these values in */etc/sellyoursaas.conf*, so the agent can be reached only through Caddy
+
+[source,bash]
+---------------
+allowed_hosts=ip.of.master.server,127.0.0.1
+remoteserverlistenip=127.0.0.1
+remoteserverlistenport=8080
+---------------
+
+WARNING: Behind Caddy, the agent sees all requests coming from 127.0.0.1, so *allowed_hosts* no longer filters the IP of the master for the remote actions.
+The requests are still authenticated by their signature (*signature_key*), and the IP must be filtered by the firewall (next steps). Keep the IP of the master in *allowed_hosts*, it is also used by the firewall script.
+
+* Start the agent
+
+[source,bash]
+---------------
+/home/admin/wwwroot/dolibarr_sellyoursaas/scripts/remote_server_launcher.sh start
+---------------
+
+* Launch the firewall script again, to open the port 8443 for the IPs of *allowed_hosts* only
+
+[source,bash]
+---------------
+/home/admin/wwwroot/dolibarr_sellyoursaas/scripts/firewallsellyoursaasufw.sh start
+---------------
+
+* Then configure the master to call the agent in HTTPS. See chapter "Call of the deployment agents in HTTPS" in the *Documentation SellYourSaas - Master Server*.
 
 
 === Installation of fail2ban ===
@@ -3370,6 +3453,8 @@ $dolibarr_main_data_root='/home/admin/wwwroot/dolibarr_documents';
 On the *Master*, if you install a new deployment server:
 
 * Go into the top menu of *SellYourSaas*, choose the tab *Deployment server* and enter the list of your deployment servers (sub domain and IP).
+
+* Configure the master to call the agent of this server in HTTPS. See chapter "Call of the deployment agents in HTTPS" in the *Documentation SellYourSaas - Master Server*.
 
 
 <<<<

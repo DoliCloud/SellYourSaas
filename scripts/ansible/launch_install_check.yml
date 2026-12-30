@@ -1893,6 +1893,36 @@
         group: dd-agent
         mode: '0644'
 
+    # Caddy (TLS proxy on port 8443 in front of the deployment agent). Done only if the package caddy is installed.
+    - name: Check if caddy is installed
+      ansible.builtin.stat:
+        path: /usr/bin/caddy
+      register: caddy_binary
+
+    - name: Show a message if caddy is not installed
+      debug:
+        msg: "Package caddy not installed, so /etc/caddy/Caddyfile is not checked. It is required on deployment servers called in https by a remote master."
+      when: not caddy_binary.stat.exists
+
+    - name: Check or update the Caddy config file /etc/caddy/Caddyfile
+      ansible.builtin.copy:
+        src: ../../etc/caddy/Caddyfile
+        dest: /etc/caddy/Caddyfile
+        owner: root
+        group: root
+        mode: '0644'
+        backup: yes
+        validate: /usr/bin/caddy validate --adapter caddyfile --config %s
+      register: caddy_file
+      when: caddy_binary.stat.exists
+
+    - name: Enable and start caddy (restart it if the config file was changed)
+      ansible.builtin.systemd:
+        name: caddy
+        enabled: yes
+        state: "{{ 'restarted' if caddy_file is changed else 'started' }}"
+      when: caddy_binary.stat.exists
+
 
 ##### Check the secureBash shell
 - name: Check the secureBash shell

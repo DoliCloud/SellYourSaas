@@ -1,0 +1,27 @@
+# Config file for Caddy, to install as /etc/caddy/Caddyfile on the deployment servers.
+# Caddy is the TLS proxy in front of the SellYourSaas deployment agent (php -S does not support TLS):
+# master --https:8443--> Caddy --http:8080 on loopback--> remote_server/index.php
+# This file is generic: there is no IP or host name to set. It is deployed by scripts/desktop_install_check.sh,
+# that overwrites any local change (a backup of the old file is kept in the same directory).
+# After a change, use "systemctl restart caddy" (a reload is not possible because the admin API is off).
+{
+	# Ports 80 and 443 are already used by Apache, so do not open the port 80 for the http to https redirect
+	auto_https disable_redirects
+	# The admin API listens on localhost without authentication, so any local user could change the proxy
+	admin off
+	# Do not try to add the local CA into the trust store of this server (only the master needs it)
+	skip_install_trust
+}
+
+https://:8443 {
+	# Certificate signed by the local CA of Caddy, generated at first call for the IP or name used by the master
+	tls internal {
+		on_demand
+	}
+
+	# Optional: accept only the IP of the master (uncomment the 2 lines and replace IP_MASTER)
+	#@denied not remote_ip IP_MASTER
+	#respond @denied 403
+
+	reverse_proxy 127.0.0.1:8080
+}
