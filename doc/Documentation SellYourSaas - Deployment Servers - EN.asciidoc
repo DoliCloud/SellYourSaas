@@ -1360,7 +1360,7 @@ systemctl restart caddy
 systemctl status caddy
 ---------------
 
-Once the package is installed, these files are also checked, and deployed again if they are different, by the script *scripts/desktop_install_check.sh*.
+The script *scripts/desktop_install_check.sh* also does this: it installs the package if it is missing (on Ubuntu 24.04+ only, on other OS the package must be installed manually before), then checks these files and deploys them again if they are different.
 Use *systemctl restart caddy* after a change (*reload* does not work because the admin API of Caddy is disabled for security reasons).
 
 * Stop the agent, *before* changing its listening IP
