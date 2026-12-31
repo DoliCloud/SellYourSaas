@@ -1317,7 +1317,8 @@ The expected answer is *405* with the message "Only signed POST requests are all
 
   ** Certificate error: the file root.crt of this server is not installed on the master (solution 1), or the option *-k* is missing (solution 2).
   ** Timeout: the port 8443 is blocked by a firewall.
-  ** 403: 127.0.0.1 is missing in *allowed_hosts* in */etc/sellyoursaas.conf* of the deployment server.
+  ** 403 with an empty message: refused by Caddy. The IP of the master is missing in *allowed_hosts* in */etc/sellyoursaas.conf* of the deployment server, or Caddy was not restarted after its change.
+  ** 403 with a message "IP address 127.0.0.1 is not allowed...": refused by the agent. 127.0.0.1 is missing in *allowed_hosts*.
   ** 502: the agent is not started on the deployment server, or not on port 8080.
   ** 503: *signature_key* is missing or too short in */etc/sellyoursaas.conf* of the deployment server.
 

@@ -1346,18 +1346,21 @@ sudo apt install -y caddy
 
 NOTE: Just after the installation, the service may fail to start because the default config of the package uses the port 80. This is fixed by the next step.
 
-* Installation of the config file */etc/caddy/Caddyfile*. The file is generic, there is nothing to modify in it.
+* Installation of the config file */etc/caddy/Caddyfile* and of the systemd file that gives it the parameter *allowed_hosts* of */etc/sellyoursaas.conf*. The files are generic, there is nothing to modify in them.
 
 [source,bash]
 ---------------
 cp /home/admin/wwwroot/dolibarr_sellyoursaas/etc/caddy/Caddyfile /etc/caddy/Caddyfile
+mkdir -p /etc/systemd/system/caddy.service.d
+cp /home/admin/wwwroot/dolibarr_sellyoursaas/etc/systemd/system/caddy.service.d/sellyoursaas.conf /etc/systemd/system/caddy.service.d/sellyoursaas.conf
+systemctl daemon-reload
 caddy validate --config /etc/caddy/Caddyfile
 systemctl enable caddy
 systemctl restart caddy
 systemctl status caddy
 ---------------
 
-Once the package is installed, this file is also checked, and deployed again if it is different, by the script *scripts/desktop_install_check.sh*.
+Once the package is installed, these files are also checked, and deployed again if they are different, by the script *scripts/desktop_install_check.sh*.
 Use *systemctl restart caddy* after a change (*reload* does not work because the admin API of Caddy is disabled for security reasons).
 
 * Stop the agent, *before* changing its listening IP
@@ -1376,8 +1379,16 @@ remoteserverlistenip=127.0.0.1
 remoteserverlistenport=8080
 ---------------
 
-WARNING: Behind Caddy, the agent sees all requests coming from 127.0.0.1, so *allowed_hosts* no longer filters the IP of the master for the remote actions.
-The requests are still authenticated by their signature (*signature_key*), and the IP must be filtered by the firewall (next steps). Keep the IP of the master in *allowed_hosts*, it is also used by the firewall script.
+* Restart Caddy, to take into account the value of *allowed_hosts* (must be done after each change of *allowed_hosts*)
+
+[source,bash]
+---------------
+systemctl restart caddy
+---------------
+
+WARNING: Behind Caddy, the agent sees all requests coming from 127.0.0.1, so the agent can no longer filter the IP of the master. This filter is done by Caddy (HTTP error 403 if the IP is not in *allowed_hosts*, or if it is a local IP like 127.0.0.1) and by the firewall (next steps).
+Both use *allowed_hosts*, so keep the IP of the master in it. Keep also 127.0.0.1, required by the agent to accept the calls from Caddy. The requests are also authenticated by their signature (*signature_key*).
+The port 8080 of the agent can be called locally by the users *caddy* and *root* only: an iptables rule is added at each start of Caddy (except if the server is also a master server). To check it: *iptables -S OUTPUT | grep 8080*
 
 * Start the agent
 

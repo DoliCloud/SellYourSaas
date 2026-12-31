@@ -19,9 +19,10 @@ https://:8443 {
 		on_demand
 	}
 
-	# Optional: accept only the IP of the master (uncomment the 2 lines and replace IP_MASTER)
-	#@denied not remote_ip IP_MASTER
-	#respond @denied 403
+	# Accept only the IPs of the parameter allowed_hosts of /etc/sellyoursaas.conf (so the IP of the master), except the local IPs (127.0.0.1...).
+	# The variable is set at start by /etc/systemd/system/caddy.service.d/sellyoursaas.conf. If it is not defined, all calls are refused.
+	@denied not remote_ip {$SELLYOURSAAS_ALLOWED_HOSTS:0.0.0.0/32}
+	respond @denied 403
 
 	reverse_proxy 127.0.0.1:8080
 }

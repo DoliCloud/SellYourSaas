@@ -137,7 +137,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 7.4 for GLPI packages
     apt:
       pkg:
       - php7.4-readline
@@ -180,7 +180,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 8.0 for GLPI packages
     apt:
       pkg:
       - php8.0-readline
@@ -224,7 +224,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 8.1 for GLPI packages
     apt:
       pkg:
       - php8.1-readline
@@ -268,7 +268,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 8.2 for GLPI packages
     apt:
       pkg:
       - php8.2-readline
@@ -312,7 +312,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 8.3 for GLPI packages
     apt:
       pkg:
       - php8.3-readline
@@ -356,7 +356,7 @@
   - debug:
       var: command_output
 
-  - name: Launch apt for GLPI packages
+  - name: Launch apt for php 8.4 for GLPI packages
     apt:
       pkg:
       - php8.4-readline
@@ -1916,11 +1916,32 @@
       register: caddy_file
       when: caddy_binary.stat.exists
 
-    - name: Enable and start caddy (restart it if the config file was changed)
+    - name: Create directory /etc/systemd/system/caddy.service.d
+      ansible.builtin.file:
+        path: /etc/systemd/system/caddy.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      when: caddy_binary.stat.exists
+
+    # Gives the parameter allowed_hosts of /etc/sellyoursaas.conf to Caddy
+    - name: Check or update the systemd file /etc/systemd/system/caddy.service.d/sellyoursaas.conf
+      ansible.builtin.copy:
+        src: ../../etc/systemd/system/caddy.service.d/sellyoursaas.conf
+        dest: /etc/systemd/system/caddy.service.d/sellyoursaas.conf
+        owner: root
+        group: root
+        mode: '0644'
+      register: caddy_systemd_file
+      when: caddy_binary.stat.exists
+
+    - name: Enable and start caddy (restart it if a config file was changed)
       ansible.builtin.systemd:
         name: caddy
         enabled: yes
-        state: "{{ 'restarted' if caddy_file is changed else 'started' }}"
+        daemon_reload: yes
+        state: "{{ 'restarted' if (caddy_file is changed or caddy_systemd_file is changed) else 'started' }}"
       when: caddy_binary.stat.exists
 
 
