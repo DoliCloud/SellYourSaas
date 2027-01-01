@@ -1028,6 +1028,24 @@ Enable apache *configurations* to work with MPM_PREFORK and MPM_ITK:
 a2enconf charset localized-error-pages other-vhosts-access-log security
 ---------------
 
+* Copy the generic Apache configuration file from the SellYourSaas repository into */etc/apache2/conf-available/sellyoursaas.conf*, enable it and reload Apache:
+
+[source,bash]
+---------------
+cp /home/admin/wwwroot/dolibarr_sellyoursaas/etc/apache2/conf-available/sellyoursaas.conf /etc/apache2/conf-available/sellyoursaas.conf
+a2enconf sellyoursaas
+systemctl reload apache2
+---------------
+
+This file hides the Apache version, sets the global log level to *warn* with *info* level for the *reqtimeout* and *ssl* modules, and includes the virtual hosts of the user instances when present:
+
+[source,conf]
+---------------
+include::repository_root/etc/apache2/conf-available/sellyoursaas.conf[]
+---------------
+
+Note: a *LogLevel* directive defined inside a virtual host overrides this global value.
+
 
 On the *Master* server:
 

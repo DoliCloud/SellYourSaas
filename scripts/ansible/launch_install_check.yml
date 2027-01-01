@@ -1852,19 +1852,27 @@
         state: absent
 
 
-    - name: Set an Apache config file custom-server-tokens.conf to hide the version
+    - name: Set the Apache config file sellyoursaas.conf
       ignore_errors: true
       ansible.builtin.template:
-        src: ../../etc/apache2/conf-available/custom-server-tokens.conf
-        dest: /etc/apache2/conf-available/custom-server-tokens.conf
+        src: ../../etc/apache2/conf-available/sellyoursaas.conf
+        dest: /etc/apache2/conf-available/sellyoursaas.conf
         owner: root
         group: root
         mode: '0644'
 
-    - name: Activates config file Apache with a2enconf custom-server-tokens
-      command: a2enconf custom-server-tokens
+    - name: Activate Apache config file with a2enconf sellyoursaas
+      command: a2enconf sellyoursaas
       args:
-        creates: /etc/apache2/conf-enabled/custom-server-tokens.conf
+        creates: /etc/apache2/conf-enabled/sellyoursaas.conf
+
+    - name: Remove the old Apache custom-server-tokens.conf configuration
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/apache2/conf-enabled/custom-server-tokens.conf
+        - /etc/apache2/conf-available/custom-server-tokens.conf
 
     - name: Set datadog config files /etc/datadog-agent/conf.d/disk.d/conf.yaml
       ignore_errors: true

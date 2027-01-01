@@ -1122,13 +1122,23 @@ systemctl daemon-reload;
 
 Note: *reload* or *restart* of apache does not seem to be enough, so we completely stop and start it.
 
-* Add the directive to take into account the directory for the *virtual hosts* of the user instances in the config */etc/apache2/apache2.conf*
+* Copy the generic Apache configuration file from the SellYourSaas repository into */etc/apache2/conf-available/sellyoursaas.conf*, enable it and reload Apache:
 
-[source, conf]
+[source,bash]
 ---------------
-# Include virtual host for sellyoursaas instances:
-IncludeOptional sellyoursaas-enabled/*.conf
+cp /home/admin/wwwroot/dolibarr_sellyoursaas/etc/apache2/conf-available/sellyoursaas.conf /etc/apache2/conf-available/sellyoursaas.conf
+a2enconf sellyoursaas
+systemctl reload apache2
 ---------------
+
+This file hides the Apache version, sets the global log level to *warn* with *info* level for the *reqtimeout* and *ssl* modules, and includes the virtual hosts of the user instances when present:
+
+[source,conf]
+---------------
+include::repository_root/etc/apache2/conf-available/sellyoursaas.conf[]
+---------------
+
+Note: a *LogLevel* directive defined inside a virtual host overrides this global value.
 
 * Add directives to define the default error log in */etc/apache2/conf-enabled/other-vhosts-access-log.conf*
 
