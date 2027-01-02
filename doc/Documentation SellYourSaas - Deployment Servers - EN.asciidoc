@@ -1131,7 +1131,7 @@ a2enconf sellyoursaas
 systemctl reload apache2
 ---------------
 
-This file hides the Apache version, sets the global log level to *warn* with *info* level for the *reqtimeout* and *ssl* modules, and includes the virtual hosts of the user instances when present:
+This file hides the Apache version and sets the global log level to *warn* with *info* level for the *reqtimeout* and *ssl* modules:
 
 [source,conf]
 ---------------
@@ -1139,6 +1139,14 @@ include::repository_root/etc/apache2/conf-available/sellyoursaas.conf[]
 ---------------
 
 Note: a *LogLevel* directive defined inside a virtual host overrides this global value.
+
+* Add the directive to take into account the directory for the *virtual hosts* of the user instances in */etc/apache2/apache2.conf*, immediately after `IncludeOptional sites-enabled/*.conf`. This ensures the default virtual hosts are loaded before the instance virtual hosts:
+
+[source,conf]
+---------------
+# Include virtual host for sellyoursaas instances:
+IncludeOptional sellyoursaas-enabled/*.conf
+---------------
 
 * Add directives to define the default error log in */etc/apache2/conf-enabled/other-vhosts-access-log.conf*
 

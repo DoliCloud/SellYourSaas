@@ -1861,6 +1861,25 @@
         group: root
         mode: '0644'
 
+    - name: Check that the default Apache sites include is present
+      ansible.builtin.command:
+        argv:
+          - /bin/grep
+          - -qE
+          - '^[[:space:]]*IncludeOptional[[:space:]]+sites-enabled/\*\.conf[[:space:]]*$'
+          - /etc/apache2/apache2.conf
+      changed_when: false
+
+    # Load instance virtual hosts after the default sites.
+    - name: Add the SellYourSaas virtual hosts include to apache2.conf if missing
+      ansible.builtin.lineinfile:
+        path: /etc/apache2/apache2.conf
+        regexp: '^\s*IncludeOptional\s+(?:/etc/apache2/)?sellyoursaas-enabled/\*\.conf\s*$'
+        insertafter: '^\s*IncludeOptional\s+sites-enabled/\*\.conf\s*$'
+        line: 'IncludeOptional sellyoursaas-enabled/*.conf'
+        state: present
+        validate: '/usr/sbin/apache2ctl configtest -f %s'
+
     - name: Activate Apache config file with a2enconf sellyoursaas
       command: a2enconf sellyoursaas
       args:
