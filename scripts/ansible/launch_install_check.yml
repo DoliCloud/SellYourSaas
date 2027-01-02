@@ -1878,7 +1878,7 @@
         insertafter: '^\s*IncludeOptional\s+sites-enabled/\*\.conf\s*$'
         line: 'IncludeOptional sellyoursaas-enabled/*.conf'
         state: present
-        validate: '/usr/sbin/apache2ctl configtest -f %s'
+        validate: '/usr/sbin/apache2ctl -t -f %s'
 
     - name: Activate Apache config file with a2enconf sellyoursaas
       command: a2enconf sellyoursaas
